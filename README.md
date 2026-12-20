@@ -2,12 +2,12 @@
 
 Two-handed Cribbage for KDE Plasma: you against the computer, first to 121.
 
-Status (31 Oct 2026): the rules, the computer player, the Fate meter and
-match play are done and tested. The look was approved on 31 Oct 2026 as a
-playable 3D prototype (https://claude.ai/artifact/XUsJtvepNXREVwYv9cph6Q, copy
-in `design/`), and the Plasma screens are built to it: the trail in Qt Quick
-3D, the table over it in Qt Quick. Full games and matches play through in
-the PySide6 previews; the Plasma build itself has not yet run on a desktop.
+Not released yet. The rules, the computer player, the Fate meter and match
+play are done and tested, and full games and matches play through in the
+PySide6 previews. The look is a playable 3D reference in
+[`design/trail-prototype.html`](design/trail-prototype.html); the Plasma
+screens are built to it: the trail in Qt Quick 3D, the table over it in Qt
+Quick.
 
 ## Layout
 
@@ -40,7 +40,7 @@ the PySide6 previews; the Plasma build itself has not yet run on a desktop.
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.
 - `packaging/` – desktop entry, AppStream metainfo, Flatpak manifest.
-- `design/` – the approved look (31 Oct 2026): `trail-prototype.html` is the
+- `design/` – the approved look: `trail-prototype.html` is the
   playable reference the Plasma screens are built to; `peg-lineup.html` is the
   peg study it chose from (Brass, Classic, Fireflies, Toadstools, Crystals).
 - `test/` – node tests. `tools/` – runs the engine, controller and screens
