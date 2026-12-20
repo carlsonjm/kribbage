@@ -1,15 +1,64 @@
 # Kribbage
 
-Two-handed Cribbage for KDE Plasma: you against the computer, first to 121.
+Two-handed Cribbage for KDE Plasma: you against the computer, first to 121,
+pegged along a trail through the woods.
 
-Not released yet. The rules, the computer player, the Fate meter and match
-play are done and tested, and full games and matches play through in the
-PySide6 previews. The look is a playable 3D reference in
-[`design/trail-prototype.html`](design/trail-prototype.html); the Plasma
-screens are built to it: the trail in Qt Quick 3D, the table over it in Qt
-Quick.
+![A hand being dealt on the Autumn trail: six cards to choose from, two go to the crib](assets/readme/hand.jpg)
 
-## Layout
+Standard Cribbage rules, played offline. Free and open source.
+
+## What you get
+
+- **A full game of Cribbage.** The deal, the crib, the starter, the play to
+  31 with go and last card, the show, and skunks. Every hand's count is
+  shown line by line, so you can see where each point came from.
+- **A computer opponent at three strengths:** Easy, Steady and Sharp.
+- **Single games or matches,** best of 3, 5 or 7. A skunk counts two games,
+  a double skunk three.
+- **A trail instead of a board.** Your pegs walk a path through Forest,
+  Autumn or Winter, with five peg styles to pick from.
+- **The Fate meter, if you want it.** Bad luck fills it, and a full meter
+  can be called on at the cut to turn the best card for your hand. Switch it
+  off in the menu for plain Cribbage.
+
+![The end of a game: the computer pegged out, 121 to 93, and leads the match](assets/readme/game-over.jpg)
+
+## How to play
+
+| To | Do |
+| --- | --- |
+| Pick a card | Tap or click it (or Tab to it, then Enter or Space) |
+| Start over, or change strength, match length, trail or pegs | Menu |
+| Look along the trail | Tap a spot on the small map in the corner |
+| Close the menu | Esc |
+
+New to Cribbage? Each step says what to do next ("Lay two in the crib",
+"The play starts here"), and the count after every hand lists each fifteen,
+pair and run.
+
+## Install
+
+Kribbage isn't packaged yet; it builds from source. On Arch Linux or
+CachyOS, in Konsole:
+
+```bash
+sudo pacman -S --needed base-devel cmake extra-cmake-modules qt6-declarative qt6-quick3d kirigami ki18n kcoreaddons
+git clone https://github.com/carlsonjm/kribbage.git
+cd kribbage
+cmake -B build -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+sudo cmake --install build
+```
+
+Kribbage then appears in your app launcher under Games. To remove it, run
+`sudo xargs rm < build/install_manifest.txt` from the same folder.
+
+## For developers
+
+The rules live in `engine/` as plain JavaScript with no dependencies, so the
+same files run in the app and under node.
+
+### Layout
 
 - `engine/` – the rules, as plain JavaScript modules with no dependencies.
   The same files run in the Qt app and in node.
@@ -47,7 +96,7 @@ Quick.
   inside Qt with PySide6, using a Python copy of MeshGeometry
   (`tools/meshgeometry.py`; keep it in step with `src/`).
 
-## Checks
+### Checks
 
     node --test test/*.test.mjs
     QT_QPA_PLATFORM=offscreen python3 tools/qmlrun.py tools/QmlSmoke.qml
@@ -59,3 +108,11 @@ Quick.
 
 Qt's JavaScript engine has no object spread (`{ ...x }`); use
 `Object.assign` in `engine/`.
+
+## Licence
+
+GPL-3.0-or-later; see [LICENSE](LICENSE). The game and its look are
+original: standard Cribbage rules, nothing taken from another Cribbage app.
+
+<p align="center"><i>Good software starts with good input.</i><br>
+If Kribbage brightened a lunch break, a star helps other people find it.</p>
