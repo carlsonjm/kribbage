@@ -9,6 +9,7 @@ import "../engine/cards.mjs" as Cards
 import "../engine/match.mjs" as Match
 import "../engine/record.mjs" as Record
 import "../engine/save.mjs" as Save
+import "../engine/guide.mjs" as Guide
 
 // The whole game screen, built to the approved prototype
 // (design/trail-prototype.html): the trail in 3D filling the window, with
@@ -50,6 +51,9 @@ Rectangle {
         property string sound: "table"     // off, table, woods
         property int length: 1
         property string level: "steady"
+        property bool welcomed: false      // asked once whether Cribbage is new to them
+        property bool guide: false         // explain each moment the first time
+        property string lessons: ""        // those already met, as text
     }
 
     // The game on the table and the games so far, as text (engine/save.mjs,
@@ -124,6 +128,50 @@ Rectangle {
             const red = c.suit === "h" || c.suit === "d";
             return "<font color='" + (red ? "#FF8A7A" : "#A8A8AE") + "'>" + rankLabels[c.rank] + suitSymbols[c.suit] + "</font>";
         }).join(" ");
+    }
+
+    // A line of the count, named.
+    function lineName(l) {
+        return l.kind === "run" ? "Run of " + l.points : l.kind.charAt(0).toUpperCase() + l.kind.slice(1);
+    }
+
+    // ---- The guide: a word about each moment the first time it comes up
+    // (engine/guide.mjs). It changes only once the screen has settled.
+    property bool welcoming: false
+    property bool rulesOpen: false
+    property var tip: null
+    readonly property bool settled: !running && !dealing
+    onSettledChanged: guideNow()
+    onRevChanged: guideNow()
+    function lessonsMet() {
+        try { return Object.assign({}, JSON.parse(saved.lessons)); } catch (e) { return {}; }
+    }
+    function guideNow() {
+        if (!saved.guide) { tip = null; return; }
+        if (!settled || !g) return;
+        const met = lessonsMet();
+        tip = Guide.lesson(g, 0, met);
+        saved.lessons = JSON.stringify(met);
+        if (!tip && Guide.allMet(met)) saved.guide = false;
+    }
+    function setGuide(on) {
+        saved.lessons = "";
+        saved.guide = on;
+        guideNow();
+    }
+    // A new game's moments are not the last one's.
+    function closeLessons() {
+        const met = lessonsMet();
+        for (const id in met) met[id] = "before";
+        saved.lessons = JSON.stringify(met);
+        tip = null;
+    }
+    function welcome(isNew) {
+        welcoming = false;
+        saved.welcomed = true;
+        setGuide(isNew);
+        if (!g) startMatch(saved.length);
+        forceActiveFocus();
     }
 
     // ---- Time: one clock for every wait, driven by the scene's frames.
@@ -326,6 +374,7 @@ Rectangle {
     }
     function resetBoard() {
         abandon();
+        closeLessons();
         shownScores = [0, 0];
         scene.setPegs(0, 0, 0);
         scene.setPegs(1, 0, 0);
@@ -333,6 +382,7 @@ Rectangle {
         receipt = null; pileView = []; picked = []; hinted = null; suggested = null; hilite = -1;
     }
     function startMatch(length) {
+        welcoming = false;
         resetBoard();
         controller.newMatch(length);
     }
@@ -379,6 +429,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 color: theme.ghostSoft
                 font.pixelSize: 13
+                visible: !root.welcoming
                 text: (controller.match.bestOf === 1 ? "Single game" : "Best of " + controller.match.bestOf)
                     + " against " + (controller.level === "easy" ? "an easy" : "a " + controller.level) + " opponent"
             }
@@ -465,6 +516,7 @@ Rectangle {
         // ---- Scores, the match and Fate, top left.
         Panel {
             id: scores
+            visible: !root.welcoming
             x: 12
             y: 12
             width: scoreGrid.implicitWidth + 24
@@ -587,7 +639,7 @@ Rectangle {
         // ---- The map, bottom right.
         Panel {
             id: mapPanel
-            visible: !stage.narrow && !(receiptPanel.visible && receiptPanel.y + receiptPanel.height > y - 8)
+            visible: !stage.narrow && !root.welcoming && !(receiptPanel.visible && receiptPanel.y + receiptPanel.height > y - 8)
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: 12
@@ -642,7 +694,7 @@ Rectangle {
         // ---- The table: starter, crib, the cards laid, and the count.
         Panel {
             id: table
-            visible: !banner.visible
+            visible: !banner.visible && !root.welcoming
             x: stage.aside ? 12 : (stage.width - width) / 2
             // Where the button sits above the hand, the table moves up for it.
             y: stage.aside ? stage.height - height - 12 : stage.height - stage.cw * 1.41 - 48 - height - (stage.buttonAbove ? 64 : 0)
@@ -860,7 +912,7 @@ Rectangle {
                             Text {
                                 id: lineLabel
                                 width: 76
-                                text: modelData.kind === "run" ? "Run of " + modelData.points : modelData.kind.charAt(0).toUpperCase() + modelData.kind.slice(1)
+                                text: root.lineName(modelData)
                                 color: theme.ghost
                                 font.pixelSize: receiptPanel.lineFont
                             }
@@ -910,6 +962,69 @@ Rectangle {
                     text: root.lookBackText
                     color: theme.ghostSoft
                     font.pixelSize: 13
+                }
+            }
+        }
+
+        // ---- The guide's word about this moment: under the scores, or beside
+        // the hand where the window is too short for that.
+        Panel {
+            id: guidePanel
+            readonly property bool beside: !stage.aside && stage.height < 700
+            visible: !!root.tip && root.phase !== "over" && !root.dealing
+            x: 12
+            y: beside ? stage.height - height - 12 : scores.y + scores.height + 8
+            width: Math.min(280, beside ? stage.width / 2 - 2.7 * stage.cw - 30
+                : stage.aside ? receiptPanel.x - 24 : stage.width - 24)
+            height: guideBody.implicitHeight + 24
+            Column {
+                id: guideBody
+                x: 12
+                y: 12
+                width: parent.width - 24
+                spacing: 4
+                Text { text: root.tip ? root.tip.title : ""; color: theme.ghost; font.pixelSize: 14; font.weight: Font.DemiBold }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: root.tip ? root.tip.text : ""
+                    color: theme.ghost
+                    opacity: 0.8
+                    font.pixelSize: guidePanel.width < 220 ? 13 : 14
+                }
+            }
+            Accessible.role: Accessible.StaticText
+            Accessible.name: root.tip ? root.tip.title + ". " + root.tip.text : ""
+        }
+
+        // ---- Asked once, before the first hand.
+        Panel {
+            id: welcomePanel
+            visible: root.welcoming && !root.rulesOpen
+            anchors.centerIn: parent
+            width: Math.min(420, stage.width - 32)
+            height: welcomeBody.implicitHeight + 48
+            Column {
+                id: welcomeBody
+                x: 24
+                y: 24
+                width: parent.width - 48
+                spacing: 8
+                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "New to Cribbage?"; color: theme.ghost; font.pixelSize: 28; font.weight: Font.DemiBold }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    bottomPadding: 12
+                    text: "Kribbage can explain each part of the game the first time it comes up, while you play."
+                    color: theme.ghostSoft
+                    font.pixelSize: 14
+                }
+                Flow {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 8
+                    PillButton { primary: true; pillHeight: 48; fontSize: 15; text: "Show me as I play"; onClicked: root.welcome(true) }
+                    PillButton { pillHeight: 48; fontSize: 15; text: "I know the game"; onClicked: root.welcome(false) }
                 }
             }
         }
@@ -1098,6 +1213,24 @@ Rectangle {
             onSoundChosen: (sound) => saved.sound = sound
             onAdviceToggled: (on) => saved.advice = on
             onFateToggled: (on) => { saved.fateOn = on; controller.setFateOn(on); }
+            guide: saved.guide
+            onGuideToggled: (on) => root.setGuide(on)
+            onRulesAsked: { root.menuOpen = false; root.rulesOpen = true; }
+        }
+
+        // ---- How to play.
+        Rules {
+            id: rules
+            visible: root.rulesOpen
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 12
+            z: 6
+            width: Math.min(560, stage.width - 24)
+            height: stage.height - 24
+            inWords: root.inWords
+            lineName: root.lineName
+            onClosed: root.rulesOpen = false
+            onGuideMe: { root.rulesOpen = false; root.welcome(true); }
         }
     }
 
@@ -1165,13 +1298,15 @@ Rectangle {
 
     // ---- Playing from the keyboard: 1 to 6 for the cards in your hand from
     // the left, the arrows to walk along them, Enter for the button, H for a
-    // hint, M for the menu.
+    // hint, M for the menu, F1 for how to play.
     Keys.onPressed: (event) => {
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
         event.accepted = true;
-        if (event.key === Qt.Key_Escape) menuOpen = false;
+        if (event.key === Qt.Key_F1) { menuOpen = false; rulesOpen = true; }
+        else if (event.key === Qt.Key_Escape) { if (welcoming && !menuOpen) welcome(false); menuOpen = false; }
         else if (event.key === Qt.Key_M) menuOpen = !menuOpen;
-        else if (menuOpen) event.accepted = false;
+        else if (menuOpen || rulesOpen) event.accepted = false;
+        else if (welcoming && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) welcome(true);
         else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
             const card = held.itemAt(event.key - Qt.Key_1);
             if (card && card.enabled_) choose(card.modelData);
@@ -1203,11 +1338,14 @@ Rectangle {
         root.forceActiveFocus();
     }
     onMenuOpenChanged: if (!menuOpen) forceActiveFocus()
+    onRulesOpenChanged: if (!rulesOpen) forceActiveFocus()
 
     Component.onCompleted: {
         if (remember) controller.record = Record.readRecord(memory.record);
         controller.level = saved.level;
         controller.setFateOn(saved.fateOn);
-        if (!remember || !resume()) startMatch(saved.length);
+        if (remember && resume()) { saved.welcomed = true; guideNow(); }
+        else if (remember && !saved.welcomed) { resetBoard(); welcoming = true; }
+        else startMatch(saved.length);
     }
 }

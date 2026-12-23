@@ -3,7 +3,7 @@ import "../../board/scene.mjs" as Scene
 import "../../engine/record.mjs" as Record
 
 // The menu: what a new game will be, where the trail runs, which pegs,
-// the Fate switch, and how the person has done so far. It scrolls when the
+// the switches, how to play, and how the person has done so far. It scrolls when the
 // window is too short for all of it.
 Rectangle {
     id: menu
@@ -23,6 +23,9 @@ Rectangle {
     signal adviceToggled(bool on)
     property string sound: "table"
     signal soundChosen(string sound)
+    property bool guide: false
+    signal guideToggled(bool on)
+    signal rulesAsked()
     signal closed()
 
     color: Qt.rgba(20 / 255, 20 / 255, 20 / 255, 0.92)
@@ -237,6 +240,18 @@ Rectangle {
                 about: "Hints when you ask, and after the count, how your crib cards compare."
                 on: menu.advice
                 onToggled: menu.adviceToggled(!menu.advice)
+            }
+            Choice {
+                title: "Guide"
+                about: "For a first game: explains each moment the first time it comes up."
+                on: menu.guide
+                onToggled: menu.guideToggled(!menu.guide)
+            }
+            Item { width: 1; height: 12 }
+            PillButton {
+                width: parent.width
+                text: "How to play"
+                onClicked: menu.rulesAsked()
             }
 
             // How it has gone, a line for each opponent met.

@@ -17,6 +17,9 @@ Standard Cribbage rules, played offline. Free and open source.
   sees yours.
 - **Single games or matches,** best of 3, 5 or 7. A skunk counts two games,
   a double skunk three.
+- **Help for a first game.** New to Cribbage? Kribbage asks once, then
+  explains each part of the game the first time it comes up. The rules are
+  also on one page, with a hand counted line by line.
 - **Advice, if you want it.** Ask for a hint while you choose for the crib or
   lay a card, and after the count see how your two crib cards compared with
   the best two. Switch it
@@ -43,6 +46,7 @@ Standard Cribbage rules, played offline. Free and open source.
 | Pick a card | Tap or click it (or Tab to it, then Enter or Space) |
 | Start over, or change strength, match length, trail, pegs or sound | Menu |
 | Look along the trail | Tap a spot on the small map in the corner |
+| Read the rules, or turn the guide on | Menu |
 | Close the menu | Esc |
 
 From the keyboard:
@@ -54,10 +58,10 @@ From the keyboard:
 | Enter | Presses the button for what comes next |
 | H | Gives a hint |
 | M | Opens and closes the menu |
+| F1 | Opens How to play |
 
-New to Cribbage? Each step says what to do next ("Lay two in the crib",
-"The play starts here"), and the count after every hand lists each fifteen,
-pair and run.
+Each step says what to do next ("Lay two in the crib", "The play starts
+here"), and the count after every hand lists each fifteen, pair and run.
 
 ## Install
 
@@ -94,6 +98,8 @@ same files run in the app and under node.
     look back after the count, and Sharp's own throws
   - `pegging.mjs` – thinks ahead in the play: deals the other player many
     hands they might hold and plays each out. Sharp's play and the hint use it
+  - `guide.mjs` – the word about each moment of a first game, and the page of
+    rules, its worked hand scored by `score.mjs`
   - `cribworth.mjs` – what each pair of cards brings a crib on average, made by
     `tools/cribworth.mjs`
   - `match.mjs` – best of 3, 5 or 7; skunks count two games, double skunks three
@@ -119,7 +125,8 @@ same files run in the app and under node.
   only while sound is on; without Qt Multimedia the game is simply silent.
 - `qml/scene/` – the 3D trail (`TrailScene`), pegs (`PegUnit`), and the
   campfire, critter and birds (`Ambient`).
-- `qml/table/` – cards, buttons, panels, the menu and the corner map.
+- `qml/table/` – cards, buttons, panels, the menu, How to play and the
+  corner map.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.

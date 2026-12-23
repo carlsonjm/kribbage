@@ -49,6 +49,7 @@ qt_add_qml_module(kribbage
         qml/table/Card.qml
         qml/table/PillButton.qml
         qml/table/GameMenu.qml
+        qml/table/Rules.qml
         qml/table/TrailMap.qml
         engine/cards.mjs
         engine/score.mjs
@@ -56,6 +57,7 @@ qt_add_qml_module(kribbage
         engine/ai.mjs
         engine/advice.mjs
         engine/pegging.mjs
+        engine/guide.mjs
         engine/cribworth.mjs
         engine/fate.mjs
         engine/match.mjs
