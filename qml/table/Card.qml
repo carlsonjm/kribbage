@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
+import "../../engine/words.mjs" as Words
 
 // A playing card, face up (`card` set) or face down (`card` null).
 Item {
@@ -15,12 +16,15 @@ Item {
     property color ring: "transparent"
     property bool interactive: false
     property bool enabled_: true
+    property bool chosen: false      // picked, for a screen reader; the hand lifts it
+    property string spoken: card ? Words.cardName(card) : "A card, face down"
+    property bool silent: false      // one of many: the group speaks for it
+    property real detail: 1          // how much the screen is enlarged, to stay sharp
     signal clicked()
     signal confirmed()               // Enter: choose it, or carry on if ready
 
     readonly property bool red: !!card && (card.suit === "h" || card.suit === "d")
     readonly property var rankLabels: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
-    readonly property var suitNames: ({ s: "spades", h: "hearts", d: "diamonds", c: "clubs" })
     readonly property var suitPaths: ({
         h: "M12 21.2s-7.6-4.7-9.7-9.4C.8 8.3 3 4.8 6.5 4.8c2.2 0 3.7 1.3 4.6 2.8L12 9l.9-1.4c.9-1.5 2.4-2.8 4.6-2.8 3.5 0 5.7 3.5 4.2 7-2.1 4.7-9.7 9.4-9.7 9.4z",
         d: "M12 2.2 20.2 12 12 21.8 3.8 12z",
@@ -34,7 +38,11 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 160 } }
 
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
-    Accessible.name: card ? rankLabels[card.rank] + " of " + suitNames[card.suit] : "A card, face down"
+    Accessible.name: spoken
+    Accessible.ignored: silent
+    Accessible.checkable: interactive
+    Accessible.checked: chosen
+    Accessible.onPressAction: if (interactive && enabled_) clicked()
     activeFocusOnTab: interactive && (enabled_ || activeFocus)
     Keys.onReturnPressed: if (enabled_) confirmed()
     Keys.onEnterPressed: if (enabled_) confirmed()
@@ -62,6 +70,10 @@ Item {
         border.width: root.card ? 0 : 1
         border.color: "#333333"
         layer.enabled: true
+        // Drawn at twice its size on screen: a small or tilted card's number
+        // blurs otherwise.
+        readonly property real fine: 2 * root.detail * Screen.devicePixelRatio
+        layer.textureSize: Qt.size(Math.ceil(width * fine), Math.ceil(height * fine))
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: root.fated ? "#C49BFF" : "#000000"

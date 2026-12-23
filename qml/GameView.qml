@@ -10,6 +10,7 @@ import "../engine/match.mjs" as Match
 import "../engine/record.mjs" as Record
 import "../engine/save.mjs" as Save
 import "../engine/guide.mjs" as Guide
+import "../engine/words.mjs" as Words
 
 // The whole game screen, built to the approved prototype
 // (design/trail-prototype.html): the trail in 3D filling the window, with
@@ -32,6 +33,15 @@ Rectangle {
 
     color: theme.piano
 
+    // Larger text and buttons: everything but the trail is laid out in a
+    // smaller space and enlarged, never so far that it stops fitting. The
+    // window gives this screen its own size divided by `zoom`.
+    readonly property real wanted: saved.size > 0 ? saved.size : systemSize
+    readonly property real systemSize: Application.font.pointSize >= 14 ? 1.5 : Application.font.pointSize >= 12 ? 1.25 : 1
+    readonly property real zoom: Math.max(1, Math.min(wanted, Window.width / 720, Window.height / 560))
+    scale: zoom
+    transformOrigin: Item.TopLeft
+
     Style { id: theme }
 
     GameController {
@@ -51,6 +61,7 @@ Rectangle {
         property string sound: "table"     // off, table, woods
         property int length: 1
         property string level: "steady"
+        property real size: 0              // text and buttons; 0 follows the system's text
         property bool welcomed: false      // asked once whether Cribbage is new to them
         property bool guide: false         // explain each moment the first time
         property string lessons: ""        // those already met, as text
@@ -125,7 +136,6 @@ Rectangle {
         return hand.slice().sort(function (a, b) { return a.rank - b.rank || (a.suit < b.suit ? -1 : a.suit > b.suit ? 1 : 0); });
     }
     readonly property var rankLabels: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
-    readonly property var suitNames: ({ s: "spades", h: "hearts", d: "diamonds", c: "clubs" })
     readonly property var suitSymbols: ({ s: "♠", h: "♥", d: "♦", c: "♣" })
 
     // Cards as words in a line of text, red suits in red.
@@ -147,7 +157,7 @@ Rectangle {
     property bool rulesOpen: false
     property var tip: null
     readonly property bool settled: !running && !dealing
-    onSettledChanged: guideNow()
+    onSettledChanged: { guideNow(); Qt.callLater(ask); }
     onRevChanged: guideNow()
     function lessonsMet() {
         try { return Object.assign({}, JSON.parse(saved.lessons)); } catch (e) { return {}; }
@@ -156,7 +166,9 @@ Rectangle {
         if (!saved.guide) { tip = null; return; }
         if (!settled || !g) return;
         const met = lessonsMet();
+        const before = tip;
         tip = Guide.lesson(g, 0, met);
+        if (tip && (!before || before.id !== tip.id)) tell(tip.title + ". " + tip.text);
         saved.lessons = JSON.stringify(met);
         if (!tip && Guide.allMet(met)) saved.guide = false;
     }
@@ -274,12 +286,13 @@ Rectangle {
         } else if (e.type === "starter") {
             fatedStarter = controller.fatedStarter;
             sound(fatedStarter ? "fate" : "turn");
-            say((fatedStarter ? "Fate: the cut falls on the " : "Starter: ") + rankLabels[e.card.rank] + " of " + suitNames[e.card.suit]);
+            say((fatedStarter ? "Fate: the cut falls on the " : "Starter: ") + Words.cardName(e.card));
             yield wait(fatedStarter ? 1300 : 700);
         } else if (e.type === "play") {
             light([]);
             lay(e.card, e.player, whereHeld(e.card, e.player));
             sound("card");
+            tell((e.player === 0 ? "You lay the " : "The computer lays the ") + Words.cardName(e.card) + ", count " + e.count);
             yield wait(300);
         } else if (e.type === "go") {
             say(e.player === 0 ? "You say go" : "Computer says go");
@@ -288,6 +301,7 @@ Rectangle {
         } else if (e.type === "reset") {
             yield wait(900);
             backToZero();
+            if (controller.phase === "play") tell("The count goes back to zero");
             yield wait(200);
         } else if (e.type === "show") {
             const s = controller.game.show;
@@ -295,12 +309,14 @@ Rectangle {
             clearLaid();
             receipt = { step: e.step, player: e.player, cards: s.cards.slice(), lines: s.lines, total: e.total };
             sound(e.total >= 12 ? "good" : "turn");
+            tell(showTitle + ". " + (s.lines.length ? s.lines.map(function (l) { return Words.countLine(lineName(l), l); }).join(". ") + ". Total " + e.total : "Nothing scores"));
             yield wait(600);
         } else if (e.type === "score") {
             if (e.reason === "play") light(e.lines);
             yield* peg(e.player, e.points, why(e));
         } else if (e.type === "over") {
             sound(e.winner === 0 ? "won" : "lost");
+            tell(bannerLines.join(" "));
         }
     }
 
@@ -459,8 +475,26 @@ Rectangle {
         return true;
     }
 
+    // ---- Said aloud by a screen reader, where there is one: what happens,
+    // then what to do about it.
+    signal told(string text)
+    function tell(text) {
+        const words = Words.spoken(text);
+        if (typeof root.Accessible.announce === "function") root.Accessible.announce(words, Accessible.Polite);
+        told(words);
+    }
+    property string lastAsked: ""
+    function ask() {
+        const now = settled && !menuOpen && !rulesOpen
+            && (phase === "discard" || awaitingFate || (phase === "play" && controller.yourTurn)) ? prompt : "";
+        if (now && now !== lastAsked) tell(now);
+        lastAsked = now;
+    }
+    onPromptChanged: Qt.callLater(ask)
+
     // ---- A word about what just happened, at the top of the stage.
     function say(text, ms) {
+        tell(text);
         eventText.text = text;
         eventPanel.opacity = 1;
         eventTimer.interval = ms || 1900;
@@ -520,7 +554,11 @@ Rectangle {
 
         TrailScene {
             id: scene
-            anchors.fill: parent
+            // Drawn at the window's own size, so it stays sharp.
+            width: parent.width * root.zoom
+            height: parent.height * root.zoom
+            scale: 1 / root.zoom
+            transformOrigin: Item.TopLeft
             place: saved.place
             pegStyle: saved.pegStyle
             reducedMotion: root.reducedMotion
@@ -551,8 +589,8 @@ Rectangle {
                     readonly property real t: (scene.now - modelData.t0) / 1300
                     readonly property point p: scene.project(modelData.x, modelData.y, 95 + Math.min(1, t) * 50)
                     visible: t < 1
-                    x: p.x - width / 2
-                    y: p.y
+                    x: p.x / root.zoom - width / 2
+                    y: p.y / root.zoom
                     width: gainText.implicitWidth + 20
                     height: gainText.implicitHeight + 8
                     radius: 10
@@ -656,6 +694,8 @@ Rectangle {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: parent.full ? "Ready" : Math.round(controller.fateLevel) + "%"
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: "Fate, " + text
                         color: parent.full ? theme.fateFull : theme.ghostSoft
                         font.pixelSize: 12
                         font.weight: parent.full ? Font.DemiBold : Font.Normal
@@ -686,11 +726,12 @@ Rectangle {
             y: 12
             spacing: 4
             visible: !root.dealing && (root.phase === "discard" || root.phase === "play")
-            Accessible.name: "Computer's hand"
+            Accessible.role: Accessible.StaticText
+            Accessible.name: "The computer holds " + theirs.count + (theirs.count === 1 ? " card" : " cards")
             Repeater {
                 id: theirs
                 model: root.rev >= 0 && root.g ? root.g.hands[1].length : 0
-                Card { cardWidth: 34 }
+                Card { cardWidth: 34; silent: true; detail: root.zoom }
             }
         }
 
@@ -746,7 +787,7 @@ Rectangle {
                 }
             }
             Accessible.role: Accessible.StaticText
-            Accessible.name: promptText.text
+            Accessible.name: Words.spoken(promptText.text)
         }
 
         // ---- The table: starter, crib, the cards laid, and the count.
@@ -769,11 +810,22 @@ Rectangle {
                     default property alias cards: holder.data
                     spacing: 4
                     Row { id: holder; anchors.horizontalCenter: parent.horizontalCenter; spacing: -stage.pw * 0.8 }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.label; color: theme.ghostSoft; font.pixelSize: 11 }
+                    property string spoken: ""
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: parent.label
+                        color: theme.ghostSoft
+                        font.pixelSize: 11
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: parent.spoken
+                    }
                 }
                 Slot {
                     label: "Starter"
+                    spoken: root.rev >= 0 && root.g && root.g.starter ? "Starter, " + Words.cardName(root.g.starter) : "No starter yet"
                     Card {
+                        silent: true
+                        detail: root.zoom
                         cardWidth: stage.pw
                         card: root.rev >= 0 && root.g ? root.g.starter : null
                         fated: root.fatedStarter && !!card
@@ -783,9 +835,10 @@ Rectangle {
                 Slot {
                     visible: !stage.aside && !(root.receipt && root.receipt.step === "crib")
                     label: root.rev >= 0 && root.g && root.g.dealer === 0 ? "Your crib" : "Its crib"
+                    spoken: (root.rev >= 0 && root.g && root.g.dealer === 0 ? "Your crib, " : "The computer's crib, ") + (root.rev >= 0 && root.g ? root.g.crib.length : 0) + " cards"
                     Repeater {
                         model: root.rev >= 0 && root.g ? Math.max(1, root.g.crib.length) : 1
-                        Card { cardWidth: stage.pw; dim: root.rev >= 0 && (!root.g || root.g.crib.length === 0) }
+                        Card { silent: true; detail: root.zoom; cardWidth: stage.pw; dim: root.rev >= 0 && (!root.g || root.g.crib.length === 0) }
                     }
                 }
                 Rectangle { width: 1; height: stage.pw * 1.41 + 20; color: theme.line; anchors.verticalCenter: parent.verticalCenter }
@@ -842,7 +895,9 @@ Rectangle {
                                     transformOrigin: Item.TopLeft
                                     scale: 1 + (spot.fromWidth / stage.pw - 1) * spot.away
                                     cardWidth: stage.pw
+                                    detail: root.zoom
                                     card: ({ rank: spot.rank, suit: spot.suit })
+                                    spoken: (spot.player === 0 ? "You laid the " : "The computer laid the ") + Words.cardName(card) + (spot.past ? ", in an earlier count" : "")
                                     shaded: spot.past
                                     raised: spot.lit
                                     ring: spot.player === 1 ? theme.them : "transparent"
@@ -860,6 +915,7 @@ Rectangle {
                             Card {
                                 required property var modelData
                                 cardWidth: stage.pw
+                                detail: root.zoom
                                 card: modelData
                                 raised: root.counted(modelData)
                                 transform: Translate {
@@ -880,7 +936,13 @@ Rectangle {
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
                     }
-                    Text { text: root.receipt ? "points" : "of 31"; color: theme.ghostSoft; font.pixelSize: 11 }
+                    Text {
+                        text: root.receipt ? "points" : "of 31"
+                        color: theme.ghostSoft
+                        font.pixelSize: 11
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: root.receipt ? root.receipt.total + " points" : "Count " + root.laidCount + " of 31"
+                    }
                 }
             }
         }
@@ -901,11 +963,12 @@ Rectangle {
                     required property var modelData
                     required property int index
                     readonly property real off: index - (hand.cards.length - 1) / 2
-                    readonly property bool chosen: root.picked.some(function (s) { return root.same(s, modelData); })
+                    chosen: root.picked.some(function (s) { return root.same(s, modelData); })
                         || (!!root.suggested && root.same(root.suggested.card, modelData))
                     readonly property bool can: root.phase === "discard" || (controller.yourTurn && hand.legal.some(function (l) { return root.same(l, modelData); }))
                     card: modelData
                     cardWidth: stage.cw
+                    detail: root.zoom
                     interactive: true
                     enabled_: !root.running && can
                     dim: root.phase === "play" && (!can || (root.running && !controller.yourTurn))
@@ -1009,7 +1072,7 @@ Rectangle {
                         activeFocusOnTab: true
                         onActiveFocusChanged: if (activeFocus) root.hilite = index
                         Accessible.role: Accessible.Button
-                        Accessible.name: lineLabel.text + ", " + modelData.points + ", " + runningTotal + " so far"
+                        Accessible.name: Words.countLine(lineLabel.text, modelData) + ", " + runningTotal + " so far"
                         Row {
                             x: 8
                             anchors.verticalCenter: parent.verticalCenter
@@ -1065,6 +1128,8 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     textFormat: Text.StyledText
                     text: root.lookBackText
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: Words.spoken(text)
                     color: theme.ghostSoft
                     font.pixelSize: 13
                 }
@@ -1154,6 +1219,8 @@ Rectangle {
                         required property int index
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: modelData
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                         color: index === 0 ? theme.ghost : theme.ghostSoft
                         font.pixelSize: index === 0 ? 28 : 14
                         font.weight: index === 0 ? Font.DemiBold : Font.Normal
@@ -1316,6 +1383,8 @@ Rectangle {
             advice: saved.advice
             sound: saved.sound
             onSoundChosen: (sound) => saved.sound = sound
+            size: root.wanted
+            onSizeChosen: (size) => saved.size = size
             onAdviceToggled: (on) => saved.advice = on
             onFateToggled: (on) => { saved.fateOn = on; controller.setFateOn(on); }
             guide: saved.guide
@@ -1332,6 +1401,7 @@ Rectangle {
             z: 6
             width: Math.min(560, stage.width - 24)
             height: stage.height - 24
+            detail: root.zoom
             inWords: root.inWords
             lineName: root.lineName
             onClosed: root.rulesOpen = false

@@ -1,5 +1,6 @@
 import QtQuick
 import "../../engine/guide.mjs" as Guide
+import "../../engine/words.mjs" as Words
 
 // How to play, on one page: the rules, the points, and a hand counted line
 // by line by the same scoring the game uses.
@@ -8,6 +9,7 @@ Rectangle {
 
     property var inWords: function (cards) { return ""; }
     property var lineName: function (line) { return ""; }
+    property real detail: 1
     signal guideMe()
     signal closed()
 
@@ -44,7 +46,7 @@ Rectangle {
         width: parent.width
         height: Math.max(26, name.implicitHeight + 8)
         Accessible.role: Accessible.StaticText
-        Accessible.name: label + ", " + value
+        Accessible.name: Words.spoken(label + ", " + (cards ? cards + ", " : "") + value)
         Text {
             id: name
             anchors.verticalCenter: parent.verticalCenter
@@ -116,11 +118,20 @@ Rectangle {
                     required property var modelData
                     width: body.width
                     spacing: 8
-                    Text { text: section.modelData.title; color: theme.ghost; font.pixelSize: 16; font.weight: Font.DemiBold }
+                    Text {
+                        text: section.modelData.title
+                        color: theme.ghost
+                        font.pixelSize: 16
+                        font.weight: Font.DemiBold
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
+                    }
                     Text {
                         width: parent.width
                         wrapMode: Text.WordWrap
                         text: section.modelData.text
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                         color: theme.ghostSoft
                         font.pixelSize: 14
                         lineHeight: 1.25
@@ -133,10 +144,10 @@ Rectangle {
                         spacing: 8
                         Repeater {
                             model: section.modelData.hand || []
-                            Card { required property var modelData; card: modelData; cardWidth: 56 }
+                            Card { required property var modelData; card: modelData; cardWidth: 56; detail: page.detail }
                         }
                         Item { width: 12; height: 1 }
-                        Card { visible: !!section.modelData.starter; card: section.modelData.starter || null; cardWidth: 56 }
+                        Card { visible: !!section.modelData.starter; card: section.modelData.starter || null; cardWidth: 56; detail: page.detail }
                     }
                     Column {
                         width: parent.width

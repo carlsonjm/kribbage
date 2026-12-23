@@ -13,7 +13,8 @@ Kirigami.ApplicationWindow {
     color: "#141414"
 
     GameView {
-        anchors.fill: parent
+        width: parent.width / zoom
+        height: parent.height / zoom
         // Plasma's "animation speed" at its slowest turns flights and the deal off.
         reducedMotion: Kirigami.Units.longDuration <= 1
         focus: true

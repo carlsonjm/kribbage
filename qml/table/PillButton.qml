@@ -6,7 +6,8 @@ Rectangle {
 
     property string text: ""
     property bool primary: false
-    property bool pressedOn: false     // a chosen option in a group
+    property bool option: false        // one of a group, of which one is chosen
+    property bool pressedOn: false     // the chosen one
     property bool glowing: false       // Fate's call: violet, glowing
     property real pillHeight: 40
     property real fontSize: 14
@@ -22,9 +23,11 @@ Rectangle {
         : hover.hovered ? "#333333" : "#242424"
     Behavior on color { ColorAnimation { duration: 140 } }
 
-    Accessible.role: Accessible.Button
+    Accessible.role: option ? Accessible.RadioButton : Accessible.Button
     Accessible.name: text
-    Accessible.checkable: pressedOn
+    Accessible.checkable: option
+    Accessible.checked: pressedOn
+    Accessible.onPressAction: clicked()
     activeFocusOnTab: enabled
     Keys.onReturnPressed: clicked()
     Keys.onEnterPressed: clicked()

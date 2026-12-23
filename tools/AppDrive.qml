@@ -26,7 +26,8 @@ Window {
 
     GameView {
         id: view
-        anchors.fill: parent
+        width: parent.width / zoom
+        height: parent.height / zoom
         remember: false
         reducedMotion: window.fast
         Component.onCompleted: {

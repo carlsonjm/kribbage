@@ -23,6 +23,8 @@ Rectangle {
     signal adviceToggled(bool on)
     property string sound: "table"
     signal soundChosen(string sound)
+    property real size: 1
+    signal sizeChosen(real size)
     property bool guide: false
     signal guideToggled(bool on)
     signal rulesAsked()
@@ -62,6 +64,7 @@ Rectangle {
         font.letterSpacing: 0.7
     }
     component Option: PillButton {
+        option: true
         pillHeight: 36
         fontSize: 13
     }
@@ -98,7 +101,11 @@ Rectangle {
             color: choice.on ? choice.tint : "#3a3a3a"
             Accessible.role: Accessible.CheckBox
             Accessible.name: choice.title
+            Accessible.description: choice.about
+            Accessible.checkable: true
             Accessible.checked: choice.on
+            Accessible.onToggleAction: choice.toggled()
+            Accessible.onPressAction: choice.toggled()
             activeFocusOnTab: true
             Keys.onSpacePressed: choice.toggled()
             Keys.onReturnPressed: choice.toggled()
@@ -222,6 +229,20 @@ Rectangle {
                         text: modelData[1]
                         pressedOn: menu.sound === modelData[0]
                         onClicked: menu.soundChosen(modelData[0])
+                    }
+                }
+            }
+            Heading { text: "Text and buttons" }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [[1, "Normal"], [1.25, "Large"], [1.5, "Larger"]]
+                    Option {
+                        required property var modelData
+                        text: modelData[1]
+                        pressedOn: menu.size === modelData[0]
+                        onClicked: menu.sizeChosen(modelData[0])
                     }
                 }
             }

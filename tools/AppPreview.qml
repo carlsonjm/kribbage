@@ -18,7 +18,8 @@ Window {
     visible: true
     color: "#141414"
     GameView {
-        anchors.fill: parent
+        width: parent.width / zoom
+        height: parent.height / zoom
         remember: false
         // --menu opens the menu; --place and --peg choose the look.
         Component.onCompleted: {
