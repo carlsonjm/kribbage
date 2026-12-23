@@ -485,12 +485,13 @@ Rectangle {
     }
     property string lastAsked: ""
     function ask() {
-        const now = settled && !menuOpen && !rulesOpen
+        const now = welcoming && !menuOpen && !rulesOpen ? welcomeAsk.text + " " + welcomeAbout.text : settled && !menuOpen && !rulesOpen
             && (phase === "discard" || awaitingFate || (phase === "play" && controller.yourTurn)) ? prompt : "";
         if (now && now !== lastAsked) tell(now);
         lastAsked = now;
     }
     onPromptChanged: Qt.callLater(ask)
+    onWelcomingChanged: Qt.callLater(ask)
 
     // ---- A word about what just happened, at the top of the stage.
     function say(text, ms) {
@@ -967,6 +968,7 @@ Rectangle {
                         || (!!root.suggested && root.same(root.suggested.card, modelData))
                     readonly property bool can: root.phase === "discard" || (controller.yourTurn && hand.legal.some(function (l) { return root.same(l, modelData); }))
                     card: modelData
+                    spoken: Words.cardName(modelData) + (root.phase === "play" && controller.yourTurn && !can ? ", too high to lay" : "")
                     cardWidth: stage.cw
                     detail: root.zoom
                     interactive: true
@@ -1180,8 +1182,21 @@ Rectangle {
                 y: 24
                 width: parent.width - 48
                 spacing: 8
-                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "New to Cribbage?"; color: theme.ghost; font.pixelSize: 28; font.weight: Font.DemiBold }
                 Text {
+                    id: welcomeAsk
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "New to Cribbage?"
+                    color: theme.ghost
+                    font.pixelSize: 28
+                    font.weight: Font.DemiBold
+                    Accessible.role: Accessible.Heading
+                    Accessible.name: text
+                }
+                Text {
+                    id: welcomeAbout
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap

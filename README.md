@@ -29,6 +29,9 @@ Standard Cribbage rules, played offline. Free and open source.
   off in the menu.
 - **Sounds of its own.** Cards, wooden pegs, a knock for go, and wind and
   birdsong if you turn the woods on. Or none at all.
+- **Easier to read, or to hear.** Text, buttons and cards come in three
+  sizes, starting from your system's text size. With a screen reader the game
+  says each card laid, the count, your turn and every hand as it is counted.
 - **Your game waits for you.** Close the window mid-hand and Kribbage opens
   on the same cards, pegs and count.
 - **A record worth keeping.** Wins and losses against each opponent, your best
@@ -47,7 +50,7 @@ Standard Cribbage rules, played offline. Free and open source.
 | To | Do |
 | --- | --- |
 | Pick a card | Tap or click it (or Tab to it, then Enter or Space) |
-| Start over, or change strength, match length, trail, pegs or sound | Menu |
+| Start over, or change strength, match length, trail, pegs, sound or text size | Menu |
 | Look along the trail | Tap a spot on the small map in the corner |
 | Read the rules, or turn the guide on | Menu |
 | Close the menu | Esc |
@@ -104,6 +107,7 @@ same files run in the app and under node.
     look back after the count, and Sharp's own throws
   - `pegging.mjs` – thinks ahead in the play: deals the other player many
     hands they might hold and plays each out. Sharp's play and the hint use it
+  - `words.mjs` – cards, prompts and counts in words, for a screen reader.
   - `guide.mjs` – the word about each moment of a first game, and the page of
     rules, its worked hand scored by `score.mjs`
   - `cribworth.mjs` – what each pair of cards brings a crib on average, made by
