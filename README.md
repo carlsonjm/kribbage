@@ -15,13 +15,18 @@ Standard Cribbage rules, played offline. Free and open source.
 - **A computer opponent at three strengths:** Easy, Steady and Sharp.
 - **Single games or matches,** best of 3, 5 or 7. A skunk counts two games,
   a double skunk three.
+- **Your game waits for you.** Close the window mid-hand and Kribbage opens
+  on the same cards, pegs and count.
+- **A record worth keeping.** Wins and losses against each opponent, your best
+  and average hand, and after every game where the points came from: the play,
+  your hands or your cribs.
 - **A trail instead of a board.** Your pegs walk a path through Forest,
   Autumn or Winter, with five peg styles to pick from.
 - **The Fate meter, if you want it.** Bad luck fills it, and a full meter
   can be called on at the cut to turn the best card for your hand. Switch it
   off in the menu for plain Cribbage.
 
-![The end of a game: the computer pegged out, 121 to 93, and leads the match](assets/readme/game-over.jpg)
+![The end of a game: the computer pegged out, 121 to 101, with where each side's points came from](assets/readme/game-over.jpg)
 
 ## How to play
 
@@ -31,6 +36,15 @@ Standard Cribbage rules, played offline. Free and open source.
 | Start over, or change strength, match length, trail or pegs | Menu |
 | Look along the trail | Tap a spot on the small map in the corner |
 | Close the menu | Esc |
+
+From the keyboard:
+
+| Key | Does |
+| --- | --- |
+| 1 to 6 | Picks a card, counting from the left of your hand |
+| Left, Right | Walks along your hand; Space picks the card |
+| Enter | Presses the button for what comes next |
+| M | Opens and closes the menu |
 
 New to Cribbage? Each step says what to do next ("Lay two in the crib",
 "The play starts here"), and the count after every hand lists each fifteen,
@@ -71,6 +85,10 @@ same files run in the app and under node.
   - `fate.mjs` – the Fate meter: bad luck fills it, and a full meter can be
     called on at the cut to turn the best card for your hand. Kept beside
     the game so the rules stay standard and Fate can be switched off.
+  - `record.mjs` – where a game's points came from, and wins, losses and best
+    hands against each opponent
+  - `save.mjs` – the whole table as one line of JSON after every move, and
+    back; a save that does not add up is dropped and a new game dealt
 - `board/` – the trail board as numbers and shapes, plain JavaScript like
   `engine/`:
   - `trail.mjs` – the path, every hole, skunk lines, the three places

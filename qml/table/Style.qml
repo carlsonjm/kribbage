@@ -11,8 +11,10 @@ QtObject {
     readonly property color pressed: Qt.rgba(248 / 255, 248 / 255, 1, 0.24)
     readonly property color you: "#C8241C"
     readonly property color them: "#1F5BC8"
+    // The same red and blue, light enough to read as words on dark glass.
+    readonly property color youText: "#FF8A7A"
+    readonly property color themText: "#8DB4FF"
     readonly property color fate: "#C49BFF"
     readonly property color fateFull: "#DCC2FF"
     readonly property color redSuit: "#C2402F"
-    readonly property color redText: "#FF8A7A"
 }

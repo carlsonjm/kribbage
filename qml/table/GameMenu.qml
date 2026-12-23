@@ -1,8 +1,10 @@
 import QtQuick
 import "../../board/scene.mjs" as Scene
+import "../../engine/record.mjs" as Record
 
 // The menu: what a new game will be, where the trail runs, which pegs,
-// and the Fate switch.
+// the Fate switch, and how the person has done so far. It scrolls when the
+// window is too short for all of it.
 Rectangle {
     id: menu
 
@@ -11,6 +13,8 @@ Rectangle {
     property string place: "forest"
     property string pegStyle: "brass"
     property bool fateOn: true
+    property var record: Record.newRecord()
+    property string ending: ""         // what Start would put an end to, if anything
     signal start(int length, string level)
     signal placeChosen(string place)
     signal pegChosen(string style)
@@ -27,6 +31,20 @@ Rectangle {
     // Taps on the menu stay on the menu.
     MouseArea { anchors.fill: parent }
 
+    // Brings whatever Tab lands on into view.
+    readonly property Item focused: Window.activeFocusItem
+    onFocusedChanged: {
+        for (let i = focused; i; i = i.parent) {
+            if (i !== body) continue;
+            const y = focused.mapToItem(body, 0, 0).y;
+            const top = y - 24, bottom = y + focused.height + 24;
+            if (top < scroller.contentY) scroller.contentY = Math.max(0, top);
+            else if (bottom > scroller.contentY + scroller.height)
+                scroller.contentY = Math.max(0, Math.min(scroller.contentHeight, bottom) - scroller.height);
+            return;
+        }
+    }
+
     component Heading: Text {
         topPadding: 14
         bottomPadding: 8
@@ -42,128 +60,197 @@ Rectangle {
     }
     component Divider: Rectangle { width: parent.width; height: 1; color: Qt.rgba(248 / 255, 248 / 255, 1, 0.14) }
 
-    Column {
-        id: body
-        x: 16
-        y: 8
-        width: parent.width - 32
-        spacing: 0
+    Flickable {
+        id: scroller
+        anchors.fill: parent
+        contentHeight: body.implicitHeight + 24
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        Heading { text: "New game" }
-        Flow {
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: [[1, "Single"], [3, "Best of 3"], [5, "Best of 5"], [7, "Best of 7"]]
-                Option {
-                    required property var modelData
-                    text: modelData[1]
-                    pressedOn: menu.length === modelData[0]
-                    onClicked: menu.length = modelData[0]
-                }
-            }
-        }
-        Item { width: 1; height: 10 }
-        Flow {
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: [["easy", "Easy"], ["steady", "Steady"], ["sharp", "Sharp"]]
-                Option {
-                    required property var modelData
-                    text: modelData[1]
-                    pressedOn: menu.level === modelData[0]
-                    onClicked: menu.level = modelData[0]
-                }
-            }
-        }
-        Item { width: 1; height: 10 }
-        PillButton {
-            width: parent.width
-            primary: true
-            text: "Start"
-            onClicked: menu.start(menu.length, menu.level)
-        }
-        Item { width: 1; height: 16 }
-        Divider {}
+        Column {
+            id: body
+            x: 16
+            y: 8
+            width: scroller.width - 32
+            spacing: 0
 
-        Heading { text: "Trail" }
-        Flow {
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: [["forest", "Forest"], ["autumn", "Autumn"], ["winter", "Winter"]]
-                Option {
-                    required property var modelData
-                    text: modelData[1]
-                    pressedOn: menu.place === modelData[0]
-                    onClicked: menu.placeChosen(modelData[0])
+            Heading { text: "New game" }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [[1, "Single"], [3, "Best of 3"], [5, "Best of 5"], [7, "Best of 7"]]
+                    Option {
+                        required property var modelData
+                        text: modelData[1]
+                        pressedOn: menu.length === modelData[0]
+                        onClicked: menu.length = modelData[0]
+                    }
                 }
             }
-        }
-        Heading { text: "Pegs" }
-        Flow {
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: Scene.PEG_STYLES
-                Option {
-                    required property string modelData
-                    text: Scene.PEG_NAMES[modelData]
-                    pressedOn: menu.pegStyle === modelData
-                    onClicked: menu.pegChosen(modelData)
+            Item { width: 1; height: 10 }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [["easy", "Easy"], ["steady", "Steady"], ["sharp", "Sharp"]]
+                    Option {
+                        required property var modelData
+                        text: modelData[1]
+                        pressedOn: menu.level === modelData[0]
+                        onClicked: menu.level = modelData[0]
+                    }
                 }
             }
-        }
-        Item { width: 1; height: 16 }
-        Divider {}
+            Item { width: 1; height: 10 }
+            PillButton {
+                width: parent.width
+                primary: true
+                text: "Start"
+                onClicked: menu.start(menu.length, menu.level)
+            }
+            Text {
+                visible: menu.ending !== ""
+                width: parent.width
+                topPadding: 8
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: menu.ending
+                color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
+                font.pixelSize: 12
+            }
+            Item { width: 1; height: 16 }
+            Divider {}
 
-        Item {
-            width: parent.width
-            height: Math.max(fateText.implicitHeight, 28) + 16
+            Heading { text: "Trail" }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [["forest", "Forest"], ["autumn", "Autumn"], ["winter", "Winter"]]
+                    Option {
+                        required property var modelData
+                        text: modelData[1]
+                        pressedOn: menu.place === modelData[0]
+                        onClicked: menu.placeChosen(modelData[0])
+                    }
+                }
+            }
+            Heading { text: "Pegs" }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: Scene.PEG_STYLES
+                    Option {
+                        required property string modelData
+                        text: Scene.PEG_NAMES[modelData]
+                        pressedOn: menu.pegStyle === modelData
+                        onClicked: menu.pegChosen(modelData)
+                    }
+                }
+            }
+            Item { width: 1; height: 16 }
+            Divider {}
+
+            Item {
+                width: parent.width
+                height: Math.max(fateText.implicitHeight, 28) + 16
+                Column {
+                    id: fateText
+                    y: 14
+                    width: parent.width - 58
+                    Text { text: "Fate meter"; color: "#F8F8FF"; font.pixelSize: 14 }
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: "Fills on bad luck. Call on it at the cut for the best card."
+                        color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
+                        font.pixelSize: 12
+                    }
+                }
+                Rectangle {
+                    id: toggle
+                    anchors.right: parent.right
+                    y: 14
+                    width: 46
+                    height: 28
+                    radius: 14
+                    color: menu.fateOn ? "#C49BFF" : "#3a3a3a"
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: "Fate meter"
+                    Accessible.checked: menu.fateOn
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: menu.fateToggled(!menu.fateOn)
+                    Keys.onReturnPressed: menu.fateToggled(!menu.fateOn)
+                    Rectangle {
+                        x: menu.fateOn ? 21 : 3
+                        y: 3
+                        width: 22
+                        height: 22
+                        radius: 11
+                        color: "#F8F8FF"
+                        Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
+                    Rectangle {
+                        visible: toggle.activeFocus
+                        anchors.fill: parent; anchors.margins: -4; radius: 18
+                        color: "transparent"; border.width: 2; border.color: "#F8F8FF"
+                    }
+                    TapHandler { onTapped: menu.fateToggled(!menu.fateOn) }
+                }
+            }
+
+            // How it has gone, a line for each opponent met.
             Column {
-                id: fateText
-                y: 14
-                width: parent.width - 58
-                Text { text: "Fate meter"; color: "#F8F8FF"; font.pixelSize: 14 }
+                visible: Record.gamesPlayed(menu.record) > 0
+                width: parent.width
+                spacing: 4
+                topPadding: 12
+                Divider {}
+                Heading { text: "Your record" }
+                Repeater {
+                    model: [["easy", "Easy"], ["steady", "Steady"], ["sharp", "Sharp"]]
+                    Item {
+                        required property var modelData
+                        readonly property var line: menu.record.levels[modelData[0]]
+                        visible: line.won + line.lost > 0
+                        width: parent.width
+                        height: 22
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: modelData[1] + ": " + tallied.text
+                        Text { text: modelData[1]; color: "#F8F8FF"; font.pixelSize: 14 }
+                        Text {
+                            id: tallied
+                            anchors.right: parent.right
+                            text: parent.line.won + " won, " + parent.line.lost + " lost"
+                                + (parent.line.streak > 1 ? ", " + parent.line.streak + " in a row" : "")
+                            color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
+                            font.pixelSize: 14
+                        }
+                    }
+                }
                 Text {
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    text: "Fills on bad luck. Call on it at the cut for the best card."
+                    visible: menu.record.shown > 0
+                    topPadding: 4
+                    text: "Best hand " + menu.record.best + ", average "
+                        + (menu.record.shownPoints / Math.max(1, menu.record.shown)).toFixed(1)
                     color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
                     font.pixelSize: 12
                 }
             }
-            Rectangle {
-                id: toggle
-                anchors.right: parent.right
-                y: 14
-                width: 46
-                height: 28
-                radius: 14
-                color: menu.fateOn ? "#C49BFF" : "#3a3a3a"
-                Accessible.role: Accessible.CheckBox
-                Accessible.name: "Fate meter"
-                Accessible.checked: menu.fateOn
-                activeFocusOnTab: true
-                Keys.onSpacePressed: menu.fateToggled(!menu.fateOn)
-                Keys.onReturnPressed: menu.fateToggled(!menu.fateOn)
-                Rectangle {
-                    x: menu.fateOn ? 21 : 3
-                    y: 3
-                    width: 22
-                    height: 22
-                    radius: 11
-                    color: "#F8F8FF"
-                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                }
-                Rectangle {
-                    visible: toggle.activeFocus
-                    anchors.fill: parent; anchors.margins: -4; radius: 18
-                    color: "transparent"; border.width: 2; border.color: "#F8F8FF"
-                }
-                TapHandler { onTapped: menu.fateToggled(!menu.fateOn) }
-            }
         }
+    }
+
+    // A thin bar down the side while there is more to scroll to.
+    Rectangle {
+        visible: scroller.contentHeight > scroller.height + 1
+        anchors.right: parent.right
+        anchors.rightMargin: 4
+        width: 4
+        radius: 2
+        y: 8 + scroller.visibleArea.yPosition * (menu.height - 16)
+        height: scroller.visibleArea.heightRatio * (menu.height - 16)
+        color: Qt.rgba(248 / 255, 248 / 255, 1, 0.24)
     }
 }

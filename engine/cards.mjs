@@ -41,16 +41,19 @@ export function newDeck() {
 }
 
 // mulberry32: small, fast, and good enough to shuffle cards. A seed makes a
-// game repeatable, which the tests and any "replay this deal" need.
+// game repeatable, which the tests and any "replay this deal" need. Its
+// `state()` is the seed that carries on from here, for a saved game.
 export function rng(seed) {
   let a = seed >>> 0;
-  return function () {
+  const next = function () {
     a = (a + 0x6D2B79F5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  next.state = function () { return a; };
+  return next;
 }
 
 export function shuffle(deck, random) {

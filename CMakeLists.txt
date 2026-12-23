@@ -51,6 +51,8 @@ qt_add_qml_module(kribbage
         engine/ai.mjs
         engine/fate.mjs
         engine/match.mjs
+        engine/record.mjs
+        engine/save.mjs
         board/trail.mjs
         board/meshes.mjs
         board/scene.mjs

@@ -27,6 +27,7 @@ Rectangle {
     Accessible.checkable: pressedOn
     activeFocusOnTab: enabled
     Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
     Keys.onSpacePressed: clicked()
 
     Rectangle {

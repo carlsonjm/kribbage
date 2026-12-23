@@ -19,6 +19,7 @@ Window {
     color: "#141414"
     GameView {
         anchors.fill: parent
+        remember: false
         // --menu opens the menu; --place and --peg choose the look.
         Component.onCompleted: {
             settings.place = window.option("place", "forest");

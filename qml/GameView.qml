@@ -7,6 +7,8 @@ import "../engine/game.mjs" as Game
 import "../engine/score.mjs" as Score
 import "../engine/cards.mjs" as Cards
 import "../engine/match.mjs" as Match
+import "../engine/record.mjs" as Record
+import "../engine/save.mjs" as Save
 
 // The whole game screen, built to the approved prototype
 // (design/trail-prototype.html): the trail in 3D filling the window, with
@@ -21,6 +23,9 @@ Rectangle {
 
     // Less motion when the person asks for it: no flights, no deal.
     property bool reducedMotion: false
+    // Picks up the game left on the table last time, and keeps the record.
+    // Off for the previews in tools/, which always start afresh.
+    property bool remember: true
     readonly property alias controller: controller
     readonly property alias settings: saved
 
@@ -43,6 +48,24 @@ Rectangle {
         property bool fateOn: true
         property int length: 1
         property string level: "steady"
+    }
+
+    // The game on the table and the games so far, as text (engine/save.mjs,
+    // engine/record.mjs). Written after every move.
+    Settings {
+        id: memory
+        category: "Game"
+        property string table: ""
+        property string record: ""
+    }
+    Connections {
+        target: controller
+        enabled: root.remember
+        function onRevisionChanged() {
+            if (!controller.game) return;
+            memory.table = controller.save();
+            memory.record = JSON.stringify(controller.record);
+        }
     }
 
     // ---- What the screen shows, which runs behind the rules while events play.
@@ -248,13 +271,32 @@ Rectangle {
         controller.newMatch(length);
     }
 
+    // Lays the table as it was left: pegs in their holes, the cards already
+    // played, the hand being counted. False when there is nothing to go back to.
+    function resume() {
+        if (!memory.table || !controller.resume(memory.table)) return false;
+        const g = controller.game;
+        for (const player of [0, 1]) scene.setPegs(player, g.scores[player], g.backPegs[player]);
+        scene.rest(Trail.holeAt(0, Math.max(4, g.scores[0])));
+        shownScores = g.scores.slice();
+        fatedStarter = controller.fatedStarter;
+        pileView = g.pile.map(function (c) { return { card: c, player: Save.laidBy(g, c) }; });
+        if (g.phase === "show")
+            receipt = { step: g.show.step, player: g.show.player, cards: g.show.cards.slice(), lines: g.show.lines, total: g.show.total };
+        const you = g.scores[0], them = g.scores[1];
+        if (g.phase !== "over")
+            say("Welcome back. " + (you === them ? "It's level at " + you : you > them ? "You lead " + you + " to " + them : "The computer leads " + them + " to " + you), 5000);
+        return true;
+    }
+
     // ---- A word about what just happened, at the top of the stage.
-    function say(text) {
+    function say(text, ms) {
         eventText.text = text;
         eventPanel.opacity = 1;
+        eventTimer.interval = ms || 1900;
         eventTimer.restart();
     }
-    Timer { id: eventTimer; interval: 1900; onTriggered: eventPanel.opacity = 0 }
+    Timer { id: eventTimer; onTriggered: eventPanel.opacity = 0 }
 
     // ---- Layout.
     // The header: the name, what kind of game this is, New game and Menu.
@@ -341,7 +383,7 @@ Rectangle {
                         id: gainText
                         anchors.centerIn: parent
                         text: "+" + modelData.n
-                        color: modelData.player === 0 ? theme.you : theme.them
+                        color: modelData.player === 0 ? theme.youText : theme.themText
                         font.pixelSize: 30
                         font.weight: Font.DemiBold
                     }
@@ -497,7 +539,7 @@ Rectangle {
             y: table.y - height - 12
             width: Math.min(promptText.implicitWidth + 28, stage.width - 32)
             height: promptText.implicitHeight + 16
-            visible: promptText.text !== ""
+            visible: promptText.text !== "" && !banner.visible
             Text {
                 id: promptText
                 anchors.centerIn: parent
@@ -515,6 +557,7 @@ Rectangle {
         // ---- The table: starter, crib, the cards laid, and the count.
         Panel {
             id: table
+            visible: !banner.visible
             anchors.horizontalCenter: parent.horizontalCenter
             // On a narrow window the button sits above the hand, so the table moves up for it.
             y: stage.height - stage.cw * 1.41 - 48 - height - (stage.narrow ? 64 : 0)
@@ -607,6 +650,7 @@ Rectangle {
             readonly property var cards: root.rev >= 0 && !root.dealing && root.g && (root.phase === "discard" || root.phase === "play") ? root.sorted(root.g.hands[0]) : []
             readonly property var legal: root.rev >= 0 && root.phase === "play" ? controller.playable(0) : cards
             Repeater {
+                id: held
                 model: hand.cards
                 Card {
                     required property var modelData
@@ -626,11 +670,13 @@ Rectangle {
                         Rotation { origin.x: stage.cw / 2; origin.y: stage.cw * 1.41 * 1.2; angle: off * 5 },
                         Translate {
                             x: off * 0.8 * stage.cw
-                            y: Math.abs(off) * Math.abs(off) * 5 - (chosen ? 30 : 0)
+                            // A chosen card stands clear of the whole fan, wherever it sat in it.
+                            y: chosen ? -34 : off * off * 5
                             Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                         }
                     ]
                     onClicked: root.choose(modelData)
+                    onConfirmed: if (root.canAct) root.act(); else root.choose(modelData)
                 }
             }
         }
@@ -765,7 +811,8 @@ Rectangle {
             id: banner
             visible: root.phase === "over" && !root.running
             anchors.horizontalCenter: parent.horizontalCenter
-            y: stage.height * 0.38 - height / 2
+            // Where the table was, so the peg that got home stays in sight.
+            y: Math.max(12, stage.height - height - (stage.narrow ? 12 : 48))
             width: Math.min(bannerBody.implicitWidth + 56, stage.width - 32)
             height: bannerBody.implicitHeight + 48
             Column {
@@ -783,6 +830,58 @@ Rectangle {
                         font.pixelSize: index === 0 ? 28 : 14
                         font.weight: index === 0 ? Font.DemiBold : Font.Normal
                     }
+                }
+                // Where the points came from.
+                Column {
+                    id: sources
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    topPadding: 8
+                    spacing: 4
+                    readonly property var rows: {
+                        if (root.rev < 0 || root.phase !== "over") return [];
+                        const t = controller.tally;
+                        const mean = function (p) { const a = Record.averageHand(t, p); return a === null ? "–" : a.toFixed(1); };
+                        return [["", "You", "Computer"],
+                            ["The play", t.play[0], t.play[1]],
+                            ["Hands", t.hands[0], t.hands[1]],
+                            ["Cribs", t.cribs[0], t.cribs[1]],
+                            ["Average hand", mean(0), mean(1)]];
+                    }
+                    Rectangle { width: 300; height: 1; color: theme.line }
+                    Item { width: 1; height: 2 }
+                    Repeater {
+                        model: sources.rows
+                        Row {
+                            id: sourceRow
+                            required property var modelData
+                            required property int index
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: index === 0 ? "Where the points came from" : modelData[0] + ": you " + modelData[1] + ", the computer " + modelData[2]
+                            Repeater {
+                                model: 3
+                                Text {
+                                    required property int index
+                                    width: index === 0 ? 120 : 90
+                                    horizontalAlignment: index === 0 ? Text.AlignLeft : Text.AlignRight
+                                    text: sourceRow.modelData[index]
+                                    color: index === 0 || sourceRow.index === 0 ? theme.ghostSoft : theme.ghost
+                                    font.pixelSize: sourceRow.index === 0 ? 12 : 14
+                                    font.features: { "tnum": 1 }
+                                }
+                            }
+                        }
+                    }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    topPadding: 4
+                    text: {
+                        if (root.rev < 0) return "";
+                        const level = controller.level, line = controller.record.levels[level];
+                        return "Against " + level.charAt(0).toUpperCase() + level.slice(1) + ": " + line.won + " won, " + line.lost + " lost";
+                    }
+                    color: theme.ghostSoft
+                    font.pixelSize: 14
                 }
             }
         }
@@ -872,6 +971,9 @@ Rectangle {
             place: saved.place
             pegStyle: saved.pegStyle
             fateOn: controller.fateOn
+            record: root.rev >= 0 ? Object.assign({}, controller.record) : controller.record
+            ending: !root.g || root.phase === "over" || (root.g.handNumber === 1 && root.phase === "discard") ? ""
+                : "Ends the " + (controller.match.bestOf > 1 ? "match" : "game") + " you're in, at " + root.shownScores[0] + " to " + root.shownScores[1] + "."
             onVisibleChanged: if (visible) forceActiveFocus()
             onClosed: root.menuOpen = false
             onStart: (length, level) => {
@@ -913,6 +1015,7 @@ Rectangle {
         if (phase === "over") return running ? "" : controller.match.bestOf === 1 ? "Play again" : controller.matchOver ? "New match" : "Next game";
         return "";
     }
+    readonly property bool canAct: actText !== "" && actEnabled
     readonly property bool actEnabled: !running && (phase !== "discard" || picked.length === 2)
     readonly property string note: phase === "discard" && picked.length === 2 && g
         ? "The four you keep: " + controller.keptWorth(g.hands[0], picked) + " in hand" : ""
@@ -935,11 +1038,49 @@ Rectangle {
         return lines;
     }
 
-    Keys.onEscapePressed: menuOpen = false
+    // ---- Playing from the keyboard: 1 to 6 for the cards in your hand from
+    // the left, the arrows to walk along them, Enter for the button, M for the menu.
+    Keys.onPressed: (event) => {
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
+        event.accepted = true;
+        if (event.key === Qt.Key_Escape) menuOpen = false;
+        else if (event.key === Qt.Key_M) menuOpen = !menuOpen;
+        else if (menuOpen) event.accepted = false;
+        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
+            const card = held.itemAt(event.key - Qt.Key_1);
+            if (card && card.enabled_) choose(card.modelData);
+        } else if (event.key === Qt.Key_Left) walk(-1);
+        else if (event.key === Qt.Key_Right) walk(1);
+        else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !event.isAutoRepeat) { if (canAct) act(); }
+        else event.accepted = false;
+    }
+    // Moves the focus to the next card that can be chosen, round the ends.
+    function walk(step) {
+        const n = held.count;
+        let at = -1;
+        for (let i = 0; i < n; i++) if (held.itemAt(i).activeFocus) at = i;
+        if (at < 0) at = step > 0 ? -1 : n;
+        for (let i = 0; i < n; i++) {
+            at = (at + step + n) % n;
+            if (held.itemAt(at).enabled_) { held.itemAt(at).forceActiveFocus(Qt.TabFocusReason); return; }
+        }
+    }
+    // A card or button that had the focus can leave the table, or be hidden
+    // with the menu; the keys come back to the screen, so they never go dead
+    // or press something out of sight.
+    readonly property Item focused: Window.activeFocusItem
+    onFocusedChanged: Qt.callLater(keepFocus)
+    function keepFocus() {
+        const holder = Window.activeFocusItem;
+        for (let i = holder; i; i = i.parent) if (i === root && holder.visible) return;
+        root.forceActiveFocus();
+    }
+    onMenuOpenChanged: if (!menuOpen) forceActiveFocus()
 
     Component.onCompleted: {
+        if (remember) controller.record = Record.readRecord(memory.record);
         controller.level = saved.level;
         controller.setFateOn(saved.fateOn);
-        startMatch(saved.length);
+        if (!remember || !resume()) startMatch(saved.length);
     }
 }

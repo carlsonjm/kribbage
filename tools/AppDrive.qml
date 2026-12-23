@@ -27,6 +27,7 @@ Window {
     GameView {
         id: view
         anchors.fill: parent
+        remember: false
         reducedMotion: window.fast
         Component.onCompleted: {
             if (window.fast) {

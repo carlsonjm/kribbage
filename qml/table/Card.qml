@@ -15,6 +15,7 @@ Item {
     property bool interactive: false
     property bool enabled_: true
     signal clicked()
+    signal confirmed()               // Enter: choose it, or carry on if ready
 
     readonly property bool red: !!card && (card.suit === "h" || card.suit === "d")
     readonly property var rankLabels: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
@@ -33,8 +34,9 @@ Item {
 
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: card ? rankLabels[card.rank] + " of " + suitNames[card.suit] : "A card, face down"
-    activeFocusOnTab: interactive && enabled_
-    Keys.onReturnPressed: if (enabled_) clicked()
+    activeFocusOnTab: interactive && (enabled_ || activeFocus)
+    Keys.onReturnPressed: if (enabled_) confirmed()
+    Keys.onEnterPressed: if (enabled_) confirmed()
     Keys.onSpacePressed: if (enabled_) clicked()
 
     component Suit: Shape {
