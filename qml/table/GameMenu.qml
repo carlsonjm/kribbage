@@ -233,8 +233,8 @@ Rectangle {
                 onToggled: menu.fateToggled(!menu.fateOn)
             }
             Choice {
-                title: "Advice on the crib"
-                about: "A hint while you choose, and after the count, how your choice compares."
+                title: "Advice"
+                about: "Hints when you ask, and after the count, how your crib cards compare."
                 on: menu.advice
                 onToggled: menu.adviceToggled(!menu.advice)
             }

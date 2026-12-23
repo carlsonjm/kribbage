@@ -12,11 +12,14 @@ Standard Cribbage rules, played offline. Free and open source.
 - **A full game of Cribbage.** The deal, the crib, the starter, the play to
   31 with go and last card, the show, and skunks. Every hand's count is
   shown line by line, so you can see where each point came from.
-- **A computer opponent at three strengths:** Easy, Steady and Sharp.
+- **A computer opponent at three strengths:** Easy, Steady and Sharp. Sharp
+  plays the hand out in its head before it lays a card. None of them ever
+  sees yours.
 - **Single games or matches,** best of 3, 5 or 7. A skunk counts two games,
   a double skunk three.
-- **Advice on the crib, if you want it.** Ask for a hint while you choose, and
-  after the count see how your two cards compared with the best two. Switch it
+- **Advice, if you want it.** Ask for a hint while you choose for the crib or
+  lay a card, and after the count see how your two crib cards compared with
+  the best two. Switch it
   off in the menu.
 - **Sounds of its own.** Cards, wooden pegs, a knock for go, and wind and
   birdsong if you turn the woods on. Or none at all.
@@ -49,7 +52,7 @@ From the keyboard:
 | 1 to 6 | Picks a card, counting from the left of your hand |
 | Left, Right | Walks along your hand; Space picks the card |
 | Enter | Presses the button for what comes next |
-| H | Gives a hint for the crib |
+| H | Gives a hint |
 | M | Opens and closes the menu |
 
 New to Cribbage? Each step says what to do next ("Lay two in the crib",
@@ -89,6 +92,8 @@ same files run in the app and under node.
   - `ai.mjs` – the computer at three strengths: easy, steady, sharp
   - `advice.mjs` – every way to throw two cards, weighed; behind the hint, the
     look back after the count, and Sharp's own throws
+  - `pegging.mjs` – thinks ahead in the play: deals the other player many
+    hands they might hold and plays each out. Sharp's play and the hint use it
   - `cribworth.mjs` – what each pair of cards brings a crib on average, made by
     `tools/cribworth.mjs`
   - `match.mjs` – best of 3, 5 or 7; skunks count two games, double skunks three

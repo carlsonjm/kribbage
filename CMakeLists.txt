@@ -55,6 +55,7 @@ qt_add_qml_module(kribbage
         engine/game.mjs
         engine/ai.mjs
         engine/advice.mjs
+        engine/pegging.mjs
         engine/cribworth.mjs
         engine/fate.mjs
         engine/match.mjs

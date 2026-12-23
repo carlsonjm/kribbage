@@ -94,6 +94,7 @@ Rectangle {
     property int hilite: -1            // a line of the receipt, lifted
     property var picked: []            // the two cards chosen for the crib
     property var hinted: null          // the hint taken this hand, from advice.mjs
+    property var suggested: null       // a hint for the play, until a card is laid
     property bool dealing: false
     property bool fatedStarter: false
     property bool running: false
@@ -194,12 +195,12 @@ Rectangle {
         if (e.reason === "go") return "one for the go";
         if (e.reason === "last card") return "one for last card";
         if (e.reason === "his heels") return "two for his heels";
-        return e.lines.map(function (l) { return (l.kind === "run" ? "run of " + l.points : l.kind) + " for " + l.points; }).join(", ");
+        return pegged(e.lines);
     }
 
     function* handle(e) {
         if (e.type === "deal") {
-            pileView = []; receipt = null; picked = []; hinted = null; hilite = -1; fatedStarter = false;
+            pileView = []; receipt = null; picked = []; hinted = null; suggested = null; hilite = -1; fatedStarter = false;
             say(e.dealer === 0 ? "Your deal, so the crib is yours" : "The computer deals, so the crib is its");
             if (!reducedMotion) {
                 dealing = true;
@@ -285,18 +286,33 @@ Rectangle {
             picked = p;
             sound("pick");
         } else if (phase === "play" && controller.yourTurn) {
+            suggested = null;
             controller.play(c);
         }
     }
-    // Lifts the two cards best laid in the crib; the choice stays theirs.
+    // Lifts the two cards best laid in the crib, or the one best played;
+    // the choice stays theirs.
     function takeHint() {
         if (!canHint) return;
+        if (phase === "play") { suggested = controller.suggest(); sound("pick"); return; }
         hinted = controller.hint();
         if (hinted) { picked = hinted.toss.slice(); sound("pick"); }
     }
     readonly property bool hintHeld: !!hinted && picked.length === 2
         && picked.every(function (c) { return hinted.toss.some(function (t) { return same(t, c); }); })
-    readonly property bool canHint: saved.advice && phase === "discard" && !running && !dealing && !hinted
+    readonly property bool canHint: saved.advice && !running && !dealing
+        && (phase === "discard" ? !hinted : controller.yourTurn && !suggested && controller.playable(0).length > 1)
+    readonly property string suggestion: {
+        if (!suggested) return "";
+        const name = rankLabels[suggested.card.rank] + suitSymbols[suggested.card.suit];
+        if (suggested.reason === "scores") return name + " makes " + pegged(suggested.lines);
+        if (suggested.reason === "safe") return name + ": nothing makes fifteen on it";
+        if (suggested.reason === "answer") return name + ": if the computer pairs it, you have another";
+        return name + " does best over the rest of the play";
+    }
+    function pegged(lines) {
+        return lines.map(function (l) { return (l.kind === "run" ? "run of " + l.points : l.kind) + " for " + l.points; }).join(", ");
+    }
     function act() {
         if (running || !g) return;
         if (awaitingFate) { controller.callFate(); return; }
@@ -314,7 +330,7 @@ Rectangle {
         scene.setPegs(0, 0, 0);
         scene.setPegs(1, 0, 0);
         scene.rest(Trail.holeAt(0, 4));
-        receipt = null; pileView = []; picked = []; hinted = null; hilite = -1;
+        receipt = null; pileView = []; picked = []; hinted = null; suggested = null; hilite = -1;
     }
     function startMatch(length) {
         resetBoard();
@@ -729,6 +745,7 @@ Rectangle {
                     required property int index
                     readonly property real off: index - (hand.cards.length - 1) / 2
                     readonly property bool chosen: root.picked.some(function (s) { return root.same(s, modelData); })
+                        || (!!root.suggested && root.same(root.suggested.card, modelData))
                     readonly property bool can: root.phase === "discard" || (controller.yourTurn && hand.legal.some(function (l) { return root.same(l, modelData); }))
                     card: modelData
                     cardWidth: stage.cw
@@ -1096,7 +1113,7 @@ Rectangle {
         if (phase === "discard") return "Choose two cards for " + (g.dealer === 0 ? "your crib" : "the computer's crib");
         if (phase === "cut" && awaitingFate) return "Fate is full. Call on it, and the cut falls on the best card for your hand.";
         if (phase === "cut") return "Cutting for the starter";
-        if (phase === "play") return controller.yourTurn ? (controller.youMustSayGo ? "Nothing fits under 31. Say go." : "Your turn. Lay a card.") : "The computer is thinking";
+        if (phase === "play") return controller.yourTurn ? (controller.youMustSayGo ? "Nothing fits under 31. Say go." : suggested ? suggestion : "Your turn. Lay a card.") : "The computer is thinking";
         if (phase === "show" && !receipt) return "Counting";
         if (phase === "show") return showTitle + " counts " + receipt.total;
         if (phase === "over" && running) return "Pegging out";

@@ -4,6 +4,7 @@ import "../engine/ai.mjs" as Ai
 import "../engine/cards.mjs" as Cards
 import "../engine/score.mjs" as Score
 import "../engine/advice.mjs" as Advice
+import "../engine/pegging.mjs" as Pegging
 import "../engine/fate.mjs" as Fate
 import "../engine/match.mjs" as Match
 import "../engine/record.mjs" as Record
@@ -122,6 +123,12 @@ QtObject {
             return null;
         tally.hinted = true;
         return Advice.rankThrows(game.hands[you], game.dealer === you)[0];
+    }
+
+    // The card Sharp would lay in your place, and why (pegging.mjs).
+    function suggest() {
+        const legal = yourTurn ? playable(you) : [];
+        return legal.length ? Pegging.suggestPlay(game, you, legal, Math.random) : null;
     }
 
     function play(card) {

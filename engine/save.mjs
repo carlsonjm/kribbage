@@ -60,6 +60,9 @@ export function read(text) {
     return null;
   }
   if (t.game.phase === 'over' && (t.match.bestOf === 1 || t.match.winner !== null)) return null;
+  // Saved before these were kept: nothing known, rather than a guess.
+  t.game.thrown = t.game.thrown || [[], []];
+  t.game.goRoom = t.game.goRoom || [0, 0];
   t.game.random = rng(t.game.random);
   t.fateRandom = rng(t.fateRandom);
   // A game saved before the tally kept something starts that part at zero.
