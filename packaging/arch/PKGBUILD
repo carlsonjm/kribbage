@@ -1,7 +1,10 @@
 # Builds Kribbage from this checkout and installs it as a package:
 #   cd packaging/arch && makepkg -si
+_root="$startdir/../.."
 pkgname=kribbage-git
-pkgver=0.1.0
+# Worked out here, not in pkgver(), which would write it into this file and
+# get in the way of the next git pull.
+pkgver=$(sed -n 's/^project(kribbage VERSION \([0-9.]*\).*/\1/p' "$_root/CMakeLists.txt").r$(git -C "$_root" rev-list --count HEAD).g$(git -C "$_root" rev-parse --short HEAD)
 pkgrel=1
 pkgdesc="Two-handed Cribbage against the computer"
 arch=(x86_64 aarch64)
@@ -13,15 +16,8 @@ makedepends=(cmake extra-cmake-modules git)
 provides=(kribbage)
 conflicts=(kribbage)
 
-pkgver() {
-  cd "$startdir/../.."
-  local version
-  version=$(sed -n 's/^project(kribbage VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-  printf '%s.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
-}
-
 build() {
-  cmake -S "$startdir/../.." -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+  cmake -S "$_root" -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
   cmake --build build
 }
 
