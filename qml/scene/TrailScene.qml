@@ -159,7 +159,7 @@ View3D {
             readonly property color board: modelData.sub ? "#1b1b1b" : view.place === "winter" ? "#7b6248" : "#7a5c3c"
             position: Qt.vector3d(modelData.x, Trail.heightAt(view.place, modelData.x, modelData.y), modelData.y)
             Model {
-                source: "#Cube"; y: 26; scale: Qt.vector3d(0.05, 0.52, 0.05); castsShadows: true
+                source: "#Cube"; y: 26; z: -1; scale: Qt.vector3d(0.05, 0.52, 0.05); castsShadows: true   // behind the words
                 materials: PrincipledMaterial { baseColor: sign.board; roughness: 0.9 }
             }
             Model {
@@ -171,7 +171,12 @@ View3D {
                 materials: PrincipledMaterial {
                     roughness: 0.9
                     baseColorMap: Texture {
+                        mipFilter: Texture.Linear
                         sourceItem: Rectangle {
+                            // Seen small, the words lose their thin strokes without this.
+                            layer.enabled: true
+                            layer.mipmap: true
+                            layer.smooth: true
                             width: 256; height: 128
                             color: sign.board
                             Column {

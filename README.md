@@ -68,20 +68,23 @@ here"), and the count after every hand lists each fifteen, pair and run.
 
 ## Install
 
-Kribbage isn't packaged yet; it builds from source. On Arch Linux or
+Kribbage isn't in the app stores yet; it builds from source. On Arch Linux or
 CachyOS, in Konsole:
 
 ```bash
-sudo pacman -S --needed base-devel cmake extra-cmake-modules qt6-declarative qt6-quick3d qt6-multimedia kirigami ki18n kcoreaddons
+sudo pacman -S --needed base-devel git
 git clone https://github.com/carlsonjm/kribbage.git
-cd kribbage
-cmake -B build -DCMAKE_INSTALL_PREFIX=/usr
-cmake --build build
-sudo cmake --install build
+cd kribbage/packaging/arch
+makepkg -si
 ```
 
-Kribbage then appears in your app launcher under Games. To remove it, run
-`sudo xargs rm < build/install_manifest.txt` from the same folder.
+That fetches what it needs, builds Kribbage and installs it as a package. It
+then appears in your app launcher under Games. To update, run `git pull` and
+`makepkg -si` again; to remove it, `sudo pacman -Rs kribbage-git`.
+
+On other systems, build it with CMake. It needs Qt 6.6 or later (with Qt Quick
+3D, and Qt Multimedia for sound) and KDE Frameworks 6 (Kirigami, KI18n,
+KCoreAddons, KDBusAddons, KWindowSystem and qqc2-desktop-style).
 
 ## For developers
 
@@ -133,7 +136,8 @@ same files run in the app and under node.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.
-- `packaging/` – desktop entry, AppStream metainfo, Flatpak manifest.
+- `packaging/` – desktop entry, AppStream metainfo, Flatpak manifest, and the
+  Arch package in `arch/`.
 - `design/` – the approved look: `trail-prototype.html` is the
   playable reference the Plasma screens are built to; `peg-lineup.html` is the
   peg study it chose from (Brass, Classic, Fireflies, Toadstools, Crystals).

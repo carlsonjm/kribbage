@@ -10,7 +10,22 @@
     <p>Two-handed Cribbage to 121, against a computer player at three strengths.
     Choose your crib, play to 31, and see every hand counted line by line, so
     the scoring is never a mystery.</p>
+    <p>New to the game? Kribbage explains each part the first time it comes up.
+    Your pegs walk a trail through the woods, the game waits for you when you
+    close the window, and the record keeps your wins and best hands.</p>
   </description>
+  <url type="homepage">https://github.com/carlsonjm/kribbage</url>
+  <url type="bugtracker">https://github.com/carlsonjm/kribbage/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Choosing two cards for the crib</caption>
+      <image>https://raw.githubusercontent.com/carlsonjm/kribbage/main/assets/readme/hand.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>The end of a game, and where the points came from</caption>
+      <image>https://raw.githubusercontent.com/carlsonjm/kribbage/main/assets/readme/game-over.jpg</image>
+    </screenshot>
+  </screenshots>
   <launchable type="desktop-id">co.goodinput.Kribbage.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <categories><category>Game</category><category>CardGame</category></categories>

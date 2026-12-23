@@ -4,6 +4,9 @@ project(kribbage VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
 
 find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -12,7 +15,9 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Quick3D)
-find_package(KF6 6.0 REQUIRED COMPONENTS Kirigami I18n CoreAddons)
+find_package(KF6 6.0 REQUIRED COMPONENTS Kirigami I18n CoreAddons DBusAddons WindowSystem)
+# Not linked, but the window will not open without it.
+find_package(KF6QQC2DesktopStyle 6.0 REQUIRED)
 
 qt_policy(SET QTP0001 NEW)
 
@@ -77,7 +82,8 @@ qt_add_qml_module(kribbage
 target_link_libraries(kribbage PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Quick3D
     kribbage_meshplugin
-    KF6::I18n KF6::CoreAddons)
+    KF6::I18n KF6::CoreAddons KF6::DBusAddons KF6::WindowSystem)
+target_compile_definitions(kribbage PRIVATE KRIBBAGE_VERSION="${PROJECT_VERSION}")
 
 install(TARGETS kribbage ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(FILES packaging/co.goodinput.Kribbage.desktop DESTINATION ${KDE_INSTALL_APPDIR})

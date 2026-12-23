@@ -1,7 +1,7 @@
 # Flatpak manifest for Flathub. Build: flatpak-builder --user --install build packaging/co.goodinput.Kribbage.yml
 id: co.goodinput.Kribbage
 runtime: org.kde.Platform
-runtime-version: '6.9'
+runtime-version: '6.11'
 sdk: org.kde.Sdk
 command: kribbage
 finish-args:
@@ -9,6 +9,7 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
+  - --socket=pulseaudio
 modules:
   - name: kribbage
     buildsystem: cmake-ninja
