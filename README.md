@@ -3,7 +3,7 @@
 Two-handed Cribbage for KDE Plasma: you against the computer, first to 121,
 pegged along a trail through the woods.
 
-![A hand being dealt on the Autumn trail: six cards to choose from, two go to the crib](assets/readme/hand.jpg)
+![Choosing for the crib on the Autumn trail: the hint lifts two of six cards and says what they average](assets/readme/hand.jpg)
 
 Standard Cribbage rules, played offline. Free and open source.
 
@@ -33,7 +33,7 @@ Standard Cribbage rules, played offline. Free and open source.
   sizes, starting from your system's text size. With a screen reader the game
   says each card laid, the count, your turn and every hand as it is counted.
 - **Your game waits for you.** Close the window mid-hand and Kribbage opens
-  on the same cards, pegs and count.
+  on the same cards, pegs and count, at the size you left it.
 - **A record worth keeping.** Wins and losses against each opponent, your best
   and average hand, and after every game where the points came from: the play,
   your hands or your cribs.
@@ -43,7 +43,9 @@ Standard Cribbage rules, played offline. Free and open source.
   can be called on at the cut to turn the best card for your hand. Switch it
   off in the menu for plain Cribbage.
 
-![The end of a game: the computer pegged out, 121 to 101, with where each side's points came from](assets/readme/game-over.jpg)
+![The end of a game on the Winter trail: won 121 to 71, a skunk, with where each side's points came from](assets/readme/game-over.jpg)
+
+![A hand of 14 counted line by line on the Forest trail: three fifteens, a pair and two runs](assets/readme/count.jpg)
 
 ## How to play
 
