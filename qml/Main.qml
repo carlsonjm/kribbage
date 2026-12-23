@@ -13,7 +13,6 @@ Kirigami.ApplicationWindow {
     height: Math.min(820, Math.round(Screen.desktopAvailableHeight * 0.94))
     // A later change of screen is no reason to resize it.
     Component.onCompleted: { width = width; height = height; }
-    KConfig.WindowStateSaver { configGroupName: "Window" }
     minimumWidth: 720
     minimumHeight: 560
     color: "#141414"
@@ -24,5 +23,7 @@ Kirigami.ApplicationWindow {
         // Plasma's "animation speed" at its slowest turns flights and the deal off.
         reducedMotion: Kirigami.Units.longDuration <= 1
         focus: true
+        // Finds the window through the item it sits in.
+        KConfig.WindowStateSaver { configGroupName: "Window" }
     }
 }
