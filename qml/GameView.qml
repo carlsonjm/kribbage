@@ -612,7 +612,8 @@ Rectangle {
         // ---- Scores, the match and Fate, top left.
         Panel {
             id: scores
-            visible: !root.welcoming
+            // The end of a game says it all in words, where there is no room for both.
+            visible: !root.welcoming && !(banner.visible && banner.x < x + width + 8 && banner.y < y + height + 8)
             x: 12
             y: 12
             width: scoreGrid.implicitWidth + 24
@@ -760,7 +761,9 @@ Rectangle {
         // ---- What to do now, above the table.
         Panel {
             id: promptPanel
-            anchors.horizontalCenter: parent.horizontalCenter
+            // In the middle, or as near as it gets without covering the scores.
+            x: Math.max((stage.width - width) / 2,
+                        y < scores.y + scores.height + 8 ? Math.min(scores.x + scores.width + 8, stage.width - width - 12) : 0)
             y: table.y - height - 12
             width: promptRow.width + 28
             height: promptRow.height + 16
@@ -1218,7 +1221,8 @@ Rectangle {
         Panel {
             id: banner
             visible: root.phase === "over" && !root.running
-            anchors.horizontalCenter: parent.horizontalCenter
+            // In the middle, or left of the button in a small window.
+            x: Math.max(12, Math.min((stage.width - width) / 2, actions.x - 12 - width))
             // Where the table was, so the peg that got home stays in sight.
             y: Math.max(12, stage.height - height - (stage.narrow ? 12 : 48))
             width: Math.min(bannerBody.implicitWidth + 56, stage.width - 32)
@@ -1434,7 +1438,7 @@ Rectangle {
         if (phase === "discard" && hintHeld)
             return "Averages " + hinted.hand.toFixed(1) + " in hand, and " + (g.dealer === 0 ? "your crib " : "gives the computer's crib ") + hinted.crib.toFixed(1);
         if (phase === "discard") return "Choose two cards for " + (g.dealer === 0 ? "your crib" : "the computer's crib");
-        if (phase === "cut" && awaitingFate) return "Fate is full. Call on it, and the cut falls on the best card for your hand.";
+        if (phase === "cut" && awaitingFate) return "Fate is full. Call on it for the best cut for your hand.";
         if (phase === "cut") return "Cutting for the starter";
         if (phase === "play") return controller.yourTurn ? (controller.youMustSayGo ? "Nothing fits under 31. Say go." : suggested ? suggestion
             : g.goSaid[1] ? "The computer said go. Lay another card." : "Your turn. Lay a card.") : "The computer is thinking";

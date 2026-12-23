@@ -87,7 +87,7 @@ then appears in your app launcher under Games. To update, run `git pull` and
 
 On other systems, build it with CMake. It needs Qt 6.6 or later (with Qt Quick
 3D, and Qt Multimedia for sound) and KDE Frameworks 6 (Kirigami, KI18n,
-KCoreAddons, KDBusAddons, KWindowSystem and qqc2-desktop-style).
+KConfig, KCoreAddons, KDBusAddons, KWindowSystem and qqc2-desktop-style).
 
 ## For developers
 
