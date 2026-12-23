@@ -15,5 +15,5 @@ test('what is written can be said', () => {
     'You laid jack of hearts 10 of clubs in the crib');
   assert.equal(spoken('A♠ makes pair for 2'), 'ace of spades makes pair for 2');
   assert.equal(spoken('A hand of 16. King me.'), 'A hand of 16. King me.');
-  assert.equal(countLine('Fifteen', { cards: cards('Jh 5c'), points: 2 }), 'Fifteen, jack of hearts and 5 of clubs, 2');
+  assert.equal(countLine('Fifteen', { cards: cards('Jh 5c'), points: 2 }), 'Fifteen, 5 of clubs and jack of hearts, 2');
 });

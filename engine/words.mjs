@@ -21,7 +21,8 @@ export function spoken(text) {
     .replace(/(10|[2-9AJQK])([♠♥♦♣])/g, function (_, rank, sign) { return (LETTERS[rank] || rank) + ' of ' + SIGNS[sign]; });
 }
 
-// A line of the count: "Fifteen, jack of hearts and 5 of clubs, 2".
+// A line of the count, low card first: "Fifteen, 5 of clubs and jack of
+// hearts, 2".
 export function countLine(name, line) {
-  return name + ', ' + inOrder(line.cards.map(cardName)) + ', ' + line.points;
+  return name + ', ' + inOrder(line.cards.slice().sort(function (a, b) { return a.rank - b.rank; }).map(cardName)) + ', ' + line.points;
 }
