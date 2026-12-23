@@ -157,7 +157,7 @@ function coat(t, collar, drop) {
 }
 function court(rank, suit) {
   const t = COURT[suit];
-  const trees = [[72, 60], [86, 44], [148, 46], [160, 60], [104, 34], [131, 36]].map((p) => pine(p[0], 226, p[1] + 30, t.hill)).join('');
+  const trees = [[75, 60], [86, 44], [148, 46], [157, 60], [104, 34], [131, 36]].map((p) => pine(p[0], 226, p[1] + 30, t.hill)).join('');
   return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient></defs>
 <rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="url(#sky)"/>
 <circle cx="${CX}" cy="112" r="58" fill="${t.disc}" opacity=".85"/>
@@ -186,7 +186,7 @@ export function back(place) {
     out.push(pine(x, y, 25, place === 'autumn' && (row + i) % 3 === 0 ? '#C8472B' : place === 'autumn' && (row * 2 + i) % 5 === 0 ? '#F0B840' : P.tree));
   }
   let path = '';
-  for (let y = 9; y <= H - 9; y += 3) path += (path ? 'L' : 'M') + n(bend(y)) + ' ' + y;
+  for (let y = 10; y <= H - 10; y += 3) path += (path ? 'L' : 'M') + n(bend(y)) + ' ' + y;
   const holes = [];
   for (let y = 26; y < H - 14; y += 15) for (const s of [-1, 1]) {
     const slope = Math.cos((y - H / 2) / 34) * 44 / 34, l = Math.hypot(1, slope);
