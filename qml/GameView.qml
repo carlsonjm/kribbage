@@ -12,9 +12,8 @@ import "../engine/save.mjs" as Save
 import "../engine/guide.mjs" as Guide
 import "../engine/words.mjs" as Words
 
-// The whole game screen, built to the approved prototype
-// (design/trail-prototype.html): the trail in 3D filling the window, with
-// quiet glass panels over it for the scores, Fate, the map, the cards and
+// The whole game screen: the trail in 3D filling the window, with quiet
+// glass panels over it for the scores, Fate, the map, the cards and
 // the one button for what to do next.
 //
 // Everything the rules do arrives as events from GameController. They play
@@ -42,7 +41,9 @@ Rectangle {
     scale: zoom
     transformOrigin: Item.TopLeft
 
-    Style { id: theme }
+    Style { id: theme; place: saved.place }
+    component TableCard: Card { place: saved.place; detail: root.zoom }
+    component Glass: Panel { color: theme.glass; border.color: theme.edge }
 
     GameController {
         id: controller
@@ -503,7 +504,30 @@ Rectangle {
     }
     Timer { id: eventTimer; onTriggered: eventPanel.opacity = 0 }
 
-    // ---- Layout.
+    // ---- Layout. The woods fill the window; everything else lies over them.
+    TrailScene {
+        id: scene
+        // Drawn at the window's own size, so it stays sharp.
+        width: parent.width * root.zoom
+        height: parent.height * root.zoom
+        scale: 1 / root.zoom
+        transformOrigin: Item.TopLeft
+        place: saved.place
+        pegStyle: saved.pegStyle
+        reducedMotion: root.reducedMotion
+        busy: root.waits.length > 0 || root.dealing || now < gains.end
+    }
+    // Shade at the top, so the name and what just happened read over any tree.
+    Rectangle {
+        width: parent.width
+        height: 140
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.62) }
+            GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.3) }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+
     // The header: the name, what kind of game this is, New game and Menu.
     Item {
         id: header
@@ -543,7 +567,6 @@ Rectangle {
         y: header.height
         width: parent.width - 32
         height: parent.height - header.height - 16
-        clip: true
         readonly property bool narrow: width < 760
         // No room for the button beside the hand: it goes above it instead.
         readonly property bool buttonAbove: width / 2 < 2.7 * cw + 380
@@ -552,19 +575,6 @@ Rectangle {
         readonly property bool aside: !!root.receipt && (width < 1180 || height < 620)
         readonly property real cw: Math.max(54, Math.min(100, root.width * 0.07))
         readonly property real pw: Math.max(40, Math.min(64, root.width * 0.046))
-
-        TrailScene {
-            id: scene
-            // Drawn at the window's own size, so it stays sharp.
-            width: parent.width * root.zoom
-            height: parent.height * root.zoom
-            scale: 1 / root.zoom
-            transformOrigin: Item.TopLeft
-            place: saved.place
-            pegStyle: saved.pegStyle
-            reducedMotion: root.reducedMotion
-            busy: root.waits.length > 0 || root.dealing || now < gains.end
-        }
 
         // Tapping the trail closes the menu.
         TapHandler { enabled: root.menuOpen; onTapped: root.menuOpen = false }
@@ -590,8 +600,8 @@ Rectangle {
                     readonly property real t: (scene.now - modelData.t0) / 1300
                     readonly property point p: scene.project(modelData.x, modelData.y, 95 + Math.min(1, t) * 50)
                     visible: t < 1
-                    x: p.x / root.zoom - width / 2
-                    y: p.y / root.zoom
+                    x: p.x / root.zoom - width / 2 - stage.x
+                    y: p.y / root.zoom - stage.y
                     width: gainText.implicitWidth + 20
                     height: gainText.implicitHeight + 8
                     radius: 10
@@ -610,7 +620,7 @@ Rectangle {
         }
 
         // ---- Scores, the match and Fate, top left.
-        Panel {
+        Glass {
             id: scores
             // The end of a game says it all in words, where there is no room for both.
             visible: !root.welcoming && !(banner.visible && banner.x < x + width + 8 && banner.y < y + height + 8)
@@ -707,7 +717,7 @@ Rectangle {
         }
 
         // ---- What just happened, top centre.
-        Panel {
+        Glass {
             id: eventPanel
             anchors.horizontalCenter: parent.horizontalCenter
             y: 12
@@ -733,12 +743,12 @@ Rectangle {
             Repeater {
                 id: theirs
                 model: root.rev >= 0 && root.g ? root.g.hands[1].length : 0
-                Card { cardWidth: 34; silent: true; detail: root.zoom }
+                TableCard { cardWidth: 34; silent: true }
             }
         }
 
         // ---- The map, bottom right.
-        Panel {
+        Glass {
             id: mapPanel
             visible: !stage.narrow && !root.welcoming && !(receiptPanel.visible && receiptPanel.y + receiptPanel.height > y - 8)
             anchors.right: parent.right
@@ -759,7 +769,7 @@ Rectangle {
         }
 
         // ---- What to do now, above the table.
-        Panel {
+        Glass {
             id: promptPanel
             // In the middle, or as near as it gets without covering the scores.
             x: Math.max((stage.width - width) / 2,
@@ -795,7 +805,7 @@ Rectangle {
         }
 
         // ---- The table: starter, crib, the cards laid, and the count.
-        Panel {
+        Glass {
             id: table
             z: 1       // a card on its way here crosses over the hand
             visible: !banner.visible && !root.welcoming
@@ -827,9 +837,8 @@ Rectangle {
                 Slot {
                     label: "Starter"
                     spoken: root.rev >= 0 && root.g && root.g.starter ? "Starter, " + Words.cardName(root.g.starter) : "No starter yet"
-                    Card {
+                    TableCard {
                         silent: true
-                        detail: root.zoom
                         cardWidth: stage.pw
                         card: root.rev >= 0 && root.g ? root.g.starter : null
                         fated: root.fatedStarter && !!card
@@ -842,7 +851,7 @@ Rectangle {
                     spoken: (root.rev >= 0 && root.g && root.g.dealer === 0 ? "Your crib, " : "The computer's crib, ") + (root.rev >= 0 && root.g ? root.g.crib.length : 0) + " cards"
                     Repeater {
                         model: root.rev >= 0 && root.g ? Math.max(1, root.g.crib.length) : 1
-                        Card { silent: true; detail: root.zoom; cardWidth: stage.pw; dim: root.rev >= 0 && (!root.g || root.g.crib.length === 0) }
+                        TableCard { silent: true; cardWidth: stage.pw; dim: root.rev >= 0 && (!root.g || root.g.crib.length === 0) }
                     }
                 }
                 Rectangle { width: 1; height: stage.pw * 1.41 + 20; color: theme.line; anchors.verticalCenter: parent.verticalCenter }
@@ -893,13 +902,12 @@ Rectangle {
                                     return Qt.point(here.x * away, (here.y - seat) * away);
                                 }
                                 readonly property real seat: player === 1 ? -12 : 12
-                                Card {
+                                TableCard {
                                     x: spot.start.x
                                     y: spot.seat + spot.start.y
                                     transformOrigin: Item.TopLeft
                                     scale: 1 + (spot.fromWidth / stage.pw - 1) * spot.away
                                     cardWidth: stage.pw
-                                    detail: root.zoom
                                     card: ({ rank: spot.rank, suit: spot.suit })
                                     spoken: (spot.player === 0 ? "You laid the " : "The computer laid the ") + Words.cardName(card) + (spot.past ? ", in an earlier count" : "")
                                     shaded: spot.past
@@ -916,10 +924,9 @@ Rectangle {
                         spacing: -stage.pw * 0.42
                         Repeater {
                             model: root.receipt ? root.receipt.cards : []
-                            Card {
+                            TableCard {
                                 required property var modelData
                                 cardWidth: stage.pw
-                                detail: root.zoom
                                 card: modelData
                                 raised: root.counted(modelData)
                                 transform: Translate {
@@ -963,7 +970,7 @@ Rectangle {
             Repeater {
                 id: held
                 model: hand.cards
-                Card {
+                TableCard {
                     required property var modelData
                     required property int index
                     readonly property real off: index - (hand.cards.length - 1) / 2
@@ -973,7 +980,6 @@ Rectangle {
                     card: modelData
                     spoken: Words.cardName(modelData) + (root.phase === "play" && controller.yourTurn && !can ? ", too high to lay" : "")
                     cardWidth: stage.cw
-                    detail: root.zoom
                     interactive: true
                     enabled_: !root.running && can
                     dim: root.phase === "play" && (!can || (root.running && !controller.yourTurn))
@@ -1034,7 +1040,7 @@ Rectangle {
         }
 
         // ---- The count of a hand, line by line.
-        Panel {
+        Glass {
             id: receiptPanel
             visible: !!root.receipt && root.phase !== "over"
             anchors.right: parent.right
@@ -1143,7 +1149,7 @@ Rectangle {
 
         // ---- The guide's word about this moment: under the scores, or beside
         // the hand where the window is too short for that.
-        Panel {
+        Glass {
             id: guidePanel
             readonly property bool beside: !stage.aside && stage.height < 700
             visible: !!root.tip && root.phase !== "over" && !root.dealing
@@ -1173,7 +1179,7 @@ Rectangle {
         }
 
         // ---- Asked once, before the first hand.
-        Panel {
+        Glass {
             id: welcomePanel
             visible: root.welcoming && !root.rulesOpen
             anchors.centerIn: parent
@@ -1218,7 +1224,7 @@ Rectangle {
         }
 
         // ---- The end of a game.
-        Panel {
+        Glass {
             id: banner
             visible: root.phase === "over" && !root.running
             // In the middle, or left of the button in a small window.
@@ -1316,7 +1322,7 @@ Rectangle {
             // Two halves part, lean and riffle back together, twice.
             Repeater {
                 model: 4
-                Card {
+                TableCard {
                     required property int index
                     readonly property real pass: Math.max(0, Math.min(1, (dealer.elapsed % 340) / 340))
                     readonly property bool shuffling: dealer.elapsed < 680
@@ -1332,7 +1338,7 @@ Rectangle {
             // Then the deal, the pone first.
             Repeater {
                 model: 12
-                Card {
+                TableCard {
                     required property int index
                     readonly property real t: dealer.ease((dealer.elapsed - 680 - index * 70) / 300)
                     readonly property bool toYou: (index % 2 === 0) === (dealer.dealerSeat === 1)
@@ -1345,27 +1351,6 @@ Rectangle {
                     y: dealer.cy - 6 + (ty - dealer.cy + 6) * t
                     rotation: (Math.floor(index / 2) - 2.5) * 4 * t
                 }
-            }
-        }
-
-        // Rounded corners for the stage: the window's colour drawn into each.
-        Canvas {
-            anchors.fill: parent
-            z: 4
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            onPaint: {
-                const g = getContext("2d"), r = 10, w = width, h = height;
-                g.reset();
-                g.fillStyle = theme.piano;
-                g.beginPath();
-                g.moveTo(0, 0); g.lineTo(r, 0); g.arcTo(0, 0, 0, r, r); g.closePath(); g.fill();
-                g.beginPath();
-                g.moveTo(w, 0); g.lineTo(w, r); g.arcTo(w, 0, w - r, 0, r); g.closePath(); g.fill();
-                g.beginPath();
-                g.moveTo(w, h); g.lineTo(w - r, h); g.arcTo(w, h, w, h - r, r); g.closePath(); g.fill();
-                g.beginPath();
-                g.moveTo(0, h); g.lineTo(0, h - r); g.arcTo(0, h, r, h, r); g.closePath(); g.fill();
             }
         }
 
@@ -1421,6 +1406,7 @@ Rectangle {
             width: Math.min(560, stage.width - 24)
             height: stage.height - 24
             detail: root.zoom
+            place: saved.place
             inWords: root.inWords
             lineName: root.lineName
             onClosed: root.rulesOpen = false

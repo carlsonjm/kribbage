@@ -39,8 +39,9 @@ test('trees keep off the trail and out of the lake', () => {
     for (const stand of T.plantings(place)) {
       assert.ok(stand.spots.length > 0, place + ' grows ' + stand.kind);
       for (const s of stand.spots) {
-        assert.ok(T.distToTrail(s[0], s[1]) >= 49, place + ' ' + stand.kind + ' off the trail');
-        if (T.PLACES[place].water) assert.ok(!T.inWater(s[0] - 20, s[1]));
+        assert.ok(T.distToTrail(s[0], s[1]) >= 40, place + ' ' + stand.kind + ' off the trail');
+        assert.ok(!T.hidesTrail(s[0], s[1], stand.kind, s[2]), place + ' ' + stand.kind + ' hides no holes');
+        if (T.PLACES[place].water) assert.ok(!T.inWater(s[0], s[1]));
       }
     }
   }
@@ -63,7 +64,7 @@ test('the polyhedra are made of hull faces', () => {
 });
 
 test('every triangle faces outward', () => {
-  const shapes = [M.cylinder(3, 4, 10, 7), M.cone(3, 6, 5), M.sphere(5, 12, 8), M.icosahedron(4), M.dodecahedron(4), M.box(2, 3, 4)];
+  const shapes = [M.lump(5, 1, 0.3, 2), M.lump(5, 0, 0.3, 3), M.cylinder(3, 4, 10, 7), M.cone(3, 6, 5), M.sphere(5, 12, 8), M.icosahedron(4), M.dodecahedron(4), M.box(2, 3, 4)];
   for (const tris of shapes) {
     for (const t of tris) {
       const [a, b, c] = t.p;
@@ -80,9 +81,8 @@ test('the scene builds for every place and peg', () => {
     const g = S.ground(place);
     assert.equal(g.vertices.length, g.count * M.STRIDE);
     assert.ok(g.indices.every((i) => i < g.count));
-    for (const stand of S.forest(place)) {
-      assert.equal(stand.vertices.length, stand.count * M.STRIDE);
-      assert.ok(stand.vertices.every(Number.isFinite), place + ' ' + stand.kind + ' has no holes in it');
+    for (const mesh of S.forest(place).concat(S.undergrowth(place), S.holes(place), S.lake())) {
+      assert.ok(mesh.count > 0 && mesh.vertices.length === mesh.count * M.STRIDE && mesh.vertices.every(Number.isFinite), place);
     }
   }
   for (const style of S.PEG_STYLES) {
@@ -104,7 +104,7 @@ test('the ground paints with the calls QML offers', () => {
     set() { return true; }
   });
   for (const place of T.PLACE_NAMES) G.paint(ctx, place, 1);
-  assert.ok(calls.ellipse > 1000 && calls.stroke > 0);
+  assert.ok(calls.lineTo > 1000 && calls.stroke > 0);
 });
 
 test('the distance to the trail is the true one, shortcuts and all', () => {

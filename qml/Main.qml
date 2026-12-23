@@ -2,8 +2,7 @@ import QtQuick
 import org.kde.config as KConfig
 import org.kde.kirigami as Kirigami
 
-// The window. Everything inside is the game screen (GameView.qml), built
-// to the approved prototype in design/trail-prototype.html.
+// The window. Everything inside is the game screen (GameView.qml).
 Kirigami.ApplicationWindow {
     id: window
     title: "Kribbage"

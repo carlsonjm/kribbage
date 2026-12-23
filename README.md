@@ -39,6 +39,8 @@ Standard Cribbage rules, played offline. Free and open source.
   your hands or your cribs.
 - **A trail instead of a board.** Your pegs walk a path through Forest,
   Autumn or Winter, with five peg styles to pick from.
+- **Cards of its own.** The Jacks are foxes, the Queens owls and the Kings
+  stags, and each trail has its own card back.
 - **The Fate meter, if you want it.** Bad luck fills it, and a full meter
   can be called on at the cut to turn the best card for your hand. Switch it
   off in the menu for plain Cribbage.
@@ -88,7 +90,7 @@ then appears in your app launcher under Games. To update, run `git pull` and
 `makepkg -si` again; to remove it, `sudo pacman -Rs kribbage-git`.
 
 On other systems, build it with CMake. It needs Qt 6.6 or later (with Qt Quick
-3D, and Qt Multimedia for sound) and KDE Frameworks 6 (Kirigami, KI18n,
+3D and Qt SVG, and Qt Multimedia for sound) and KDE Frameworks 6 (Kirigami, KI18n,
 KConfig, KCoreAddons, KDBusAddons, KWindowSystem and qqc2-desktop-style).
 
 ## For developers
@@ -127,8 +129,9 @@ same files run in the app and under node.
   - `trail.mjs` – the path, every hole, skunk lines, the three places
     (Forest, Autumn, Winter) and the lie of the ground in each
   - `meshes.mjs` – shapes as flat vertex arrays (cylinders, cones, spheres…)
-  - `scene.mjs` – the ground, trees, pegs and wildlife built from them
-  - `ground.mjs` – paints the ground and the trail with its holes
+  - `scene.mjs` – the ground, trees, undergrowth, holes, lake, pegs and
+    wildlife built from them
+  - `ground.mjs` – paints the ground and the trail
 - `qml/GameController.qml` – joins the screens to the rules and paces the
   computer's moves. Draws nothing. Waits while the screen animates (`hold`).
 - `qml/GameView.qml` – the game screen: plays each event in turn with its
@@ -139,14 +142,16 @@ same files run in the app and under node.
   campfire, critter and birds (`Ambient`).
 - `qml/table/` – cards, buttons, panels, the menu, How to play and the
   corner map.
+- `cards/` – the pictures on the cards and their backs, which
+  `tools/cards.mjs` draws.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.
 - `packaging/` – desktop entry, AppStream metainfo, Flatpak manifest, and the
   Arch package in `arch/`.
-- `design/` – the approved look: `trail-prototype.html` is the
-  playable reference the Plasma screens are built to; `peg-lineup.html` is the
-  peg study it chose from (Brass, Classic, Fireflies, Toadstools, Crystals).
+- `design/` – where the look began: `trail-prototype.html`, a playable sketch
+  of the trail, and `peg-lineup.html`, the peg study (Brass, Classic,
+  Fireflies, Toadstools, Crystals). The app has since moved on from both.
 - `test/` – node tests. `tools/` – runs the engine, controller and screens
   inside Qt with PySide6, using a Python copy of MeshGeometry
   (`tools/meshgeometry.py`; keep it in step with `src/`).

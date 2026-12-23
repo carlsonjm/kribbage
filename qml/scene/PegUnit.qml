@@ -20,7 +20,7 @@ Node {
     readonly property var tone: Scene.TONES[player]
     readonly property var parts: Scene.pegParts(style, lit)
 
-    scale: Qt.vector3d(1.15, 1.15, 1.15)
+    scale: Qt.vector3d(1.5, 1.5, 1.5)
 
     function vec(hex, k) {
         const c = Meshes.linear(hex);
@@ -36,7 +36,7 @@ Node {
     })
 
     // No sky to reflect, so brass is mostly a warm, glossy colour.
-    PrincipledMaterial { id: brass; baseColor: "#c9a35a"; metalness: 0.3; roughness: 0.32; specularAmount: 1 }
+    PrincipledMaterial { id: brass; baseColor: "#e0b45c"; metalness: 0.2; roughness: 0.32; specularAmount: 1 }
     PrincipledMaterial { id: darkwood; baseColor: "#5a3d25"; roughness: 0.8 }
     PrincipledMaterial {
         id: enamel
@@ -112,6 +112,16 @@ Node {
     readonly property var orbParts: partsOn("orb")
     readonly property var mainParts: partsOn("main")
     Repeater3D { model: unit.loose.length; delegate: Part { list: unit.loose } }
+
+    // A ring in the player's colour round the hole, to find the front peg by.
+    Model {
+        visible: unit.lit
+        y: 2.6
+        geometry: MeshGeometry { vertices: Scene.ringMesh.vertices.buffer }
+        materials: PrincipledMaterial { lighting: PrincipledMaterial.NoLighting; baseColor: unit.tone.main }
+        castsShadows: false
+        receivesShadows: false
+    }
 
     // A little light of its own, so the lit peg reads from across the trail.
     PointLight {

@@ -1,7 +1,6 @@
 // Shapes for the trail scene, built as flat vertex arrays the scene hands to
 // MeshGeometry (src/meshgeometry.h). Every vertex is 12 floats: position,
-// normal, texture coordinate, then colour (linear RGBA). Shapes match the
-// prototype's (design/trail-prototype.html), which used three.js primitives.
+// normal, texture coordinate, then colour (linear RGBA).
 //
 // A part is { tris, color, matrix }: a list of triangles from one of the
 // primitives below, its colour, and where it sits. `merge` joins parts into
@@ -201,6 +200,112 @@ export function card(w, h) {
           { p: [a, c, b], n: [k, k, k] }, { p: [a, d, c], n: [k, k, k] }];
 }
 
+// ---- Shapes that grow. The same corner always moves the same way, so faces
+// that share one stay joined.
+function wobble(p, seed) {
+  const s = Math.sin(p[0] * 12.9898 + p[1] * 78.233 + p[2] * 37.719 + seed * 4.137) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+// A round lump with uneven sides: a leafy crown, a bush, a boulder. `fine`
+// splits each face in four. `rough` is how far a corner strays, 0 to 1.
+export function lump(r, fine, rough, seed) {
+  let pts = [], faces = ICO_F.slice();
+  for (let i = 0; i < ICO_V.length; i += 3) pts.push(norm([ICO_V[i], ICO_V[i + 1], ICO_V[i + 2]]));
+  if (fine) {
+    const mid = {}, next = [];
+    const half = function (a, b) {
+      const key = Math.min(a, b) + '/' + Math.max(a, b);
+      if (mid[key] === undefined) {
+        mid[key] = pts.length;
+        pts.push(norm([pts[a][0] + pts[b][0], pts[a][1] + pts[b][1], pts[a][2] + pts[b][2]]));
+      }
+      return mid[key];
+    };
+    for (let i = 0; i < faces.length; i += 3) {
+      const a = faces[i], b = faces[i + 1], c = faces[i + 2], ab = half(a, b), bc = half(b, c), ca = half(c, a);
+      next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+    }
+    faces = next;
+  }
+  pts = pts.map(function (p) {
+    const k = r * (1 + (wobble(p, seed) - 0.5) * rough);
+    return [p[0] * k, p[1] * k, p[2] * k];
+  });
+  const out = [];
+  for (let i = 0; i < faces.length; i += 3) outward(out, pts[faces[i]], pts[faces[i + 1]], pts[faces[i + 2]]);
+  return out;
+}
+
+// One tier of a fir: a skirt of boughs from a point, long and short in turn,
+// the tips hanging. Open below, where nobody looks.
+export function skirt(r, h, boughs, seed) {
+  const out = [], ring = [];
+  for (let i = 0; i < boughs * 2; i++) {
+    const long = i % 2 === 0, k = wobble([i, boughs, 0], seed);
+    const t = (i + (k - 0.5) * 0.5) / (boughs * 2) * Math.PI * 2;
+    const reach = r * (long ? 0.92 + 0.22 * k : 0.66 + 0.1 * k);
+    ring.push([Math.sin(t) * reach, long ? -h * 0.1 * k : h * 0.2, Math.cos(t) * reach]);
+  }
+  for (let i = 0; i < ring.length; i++) outward(out, [0, h, 0], ring[i], ring[(i + 1) % ring.length]);
+  return out;
+}
+
+// Blades from one root, bent outward. Their normals lean up, so grass takes
+// the light the ground under it does, on both sides.
+export function tuft(blades, h, width, spread, seed) {
+  const out = [];
+  for (let i = 0; i < blades; i++) {
+    const k = wobble([i, 1, 0], seed), t = (i + k) / blades * Math.PI * 2;
+    const x = Math.sin(t), z = Math.cos(t), tall = h * (0.65 + 0.5 * wobble([i, 2, 0], seed));
+    const a = [x * 0.8 - z * width / 2, 0, z * 0.8 + x * width / 2], b = [x * 0.8 + z * width / 2, 0, z * 0.8 - x * width / 2];
+    const n = norm([x * 0.35, 1, z * 0.35]);
+    const tip = [x * spread, tall, z * spread];
+    out.push({ p: [a, b, tip], n: [n, n, n] }, { p: [b, a, tip], n: [n, n, n] });
+  }
+  return out;
+}
+
+// Eight facets, for buds and petals too small to need more.
+export function bud(r) {
+  const out = [], k = r * 1.15;
+  for (let i = 0; i < 4; i++) {
+    const t = i / 4 * Math.PI * 2, u = t + Math.PI / 2;
+    const a = [Math.cos(t) * k, 0, Math.sin(t) * k], b = [Math.cos(u) * k, 0, Math.sin(u) * k];
+    [1, -1].forEach(function (up) {
+      const n = norm([a[0] + b[0], up * k, a[2] + b[2]]), top = [0, up * k, 0];
+      out.push({ p: up > 0 ? [a, top, b] : [a, b, top], n: [n, n, n] });
+    });
+  }
+  return out;
+}
+
+// A flat leaf or petal lying on the ground, facing up.
+export function leaf(length, width) {
+  const n = [0, 1, 0], a = [-length / 2, 0, 0], b = [0, 0.4, width / 2], c = [length / 2, 0, 0], d = [0, 0.4, -width / 2];
+  return [{ p: [a, b, c], n: [n, n, n] }, { p: [a, c, d], n: [n, n, n] }];
+}
+
+// A hole drilled in the ground, drawn flat: a worn lip that slopes in, then
+// the far wall catching a little light and the near one in the dark.
+export function bore(r, lip, seg) {
+  const out = [], up = [0, 1, 0];
+  const ring = function (k, y) {
+    const pts = [];
+    for (let i = 0; i < seg; i++) { const t = i / seg * Math.PI * 2; pts.push([Math.sin(t) * k, y, Math.cos(t) * k]); }
+    return pts;
+  };
+  const wide = ring(r + lip, 0.25), edge = ring(r, 0.7);
+  for (let i = 0; i < seg; i++) {
+    const j = (i + 1) % seg;
+    const n = function (p) { return norm([-p[0] / r * 0.55, 1, -p[2] / r * 0.55]); };
+    out.push({ p: [wide[i], wide[j], edge[j]], n: [up, up, n(edge[j])] });
+    out.push({ p: [wide[i], edge[j], edge[i]], n: [up, n(edge[j]), n(edge[i])] });
+    out.push({ p: [[0, 0.7, 0], edge[i], edge[j]], n: [up, up, up] });
+  }
+  return out;
+}
+
 // ---- Joining parts. Returns { vertices: Float32Array, count }.
 export function countVertices(parts) {
   let n = 0;
@@ -208,38 +313,51 @@ export function countVertices(parts) {
   return n;
 }
 
-// A part's corners in one plain run of numbers, position then normal: a
-// place has a quarter of a million of them, and Qt's engine reads these far
-// quicker than triangles made of arrays.
+// A part's corners in one plain run of numbers, position, normal and colour,
+// already where the part sits: a place has half a million of them, and Qt's
+// engine reads these far quicker than triangles made of arrays.
+//
+// `part.shade(x, y, z, nx, ny, nz)` gives each corner its own light and dark:
+// a number to multiply the colour by, or a colour of its own as [r, g, b].
+// `part.own` keeps a part (a trunk, snow) out of a planting's tint.
+const RUN = 9;
 function flatten(part) {
-  const tris = part.tris, out = new Float64Array(tris.length * 18);
+  const tris = part.tris, out = new Float64Array(tris.length * 3 * RUN);
+  const m = part.matrix || matrix(), color = part.color ? linear(part.color) : [1, 1, 1], shade = part.shade;
+  // Normals take the inverse transpose; for rotation with scale that is the
+  // rotation with the scale divided out, so scaling by its inverse squared works.
+  const sa = 1 / (m[0] * m[0] + m[1] * m[1] + m[2] * m[2]), sb = 1 / (m[4] * m[4] + m[5] * m[5] + m[6] * m[6]), sc = 1 / (m[8] * m[8] + m[9] * m[9] + m[10] * m[10]);
   let o = 0;
   for (let t = 0; t < tris.length; t++) {
     for (let v = 0; v < 3; v++) {
       const p = tris[t].p[v], n = tris[t].n[v];
-      out[o] = p[0]; out[o + 1] = p[1]; out[o + 2] = p[2];
-      out[o + 3] = n[0]; out[o + 4] = n[1]; out[o + 5] = n[2];
-      o += 6;
+      const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], z = m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14];
+      const a = n[0] * sa, b = n[1] * sb, c = n[2] * sc;
+      let nx = m[0] * a + m[4] * b + m[8] * c, ny = m[1] * a + m[5] * b + m[9] * c, nz = m[2] * a + m[6] * b + m[10] * c;
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nx /= l; ny /= l; nz /= l;
+      const k = shade ? shade(x, y, z, nx, ny, nz) : 1, own = typeof k !== 'number';
+      out[o] = x; out[o + 1] = y; out[o + 2] = z;
+      out[o + 3] = nx; out[o + 4] = ny; out[o + 5] = nz;
+      out[o + 6] = own ? k[0] : color[0] * k; out[o + 7] = own ? k[1] : color[1] * k; out[o + 8] = own ? k[2] : color[2] * k;
+      o += RUN;
     }
   }
-  return { corners: out, matrix: part.matrix, color: part.color ? linear(part.color) : [1, 1, 1],
-           alpha: part.alpha === undefined ? 1 : part.alpha };
+  return { corners: out, alpha: part.alpha === undefined ? 1 : part.alpha, own: !!part.own };
 }
 
-// Writes flattened parts into `into` (a Float32Array) from vertex `at`, each
-// part moved by `outer` (a matrix) as well as its own. Returns the next vertex.
-function write(into, at, flats, outer) {
+// Writes flattened parts into `into` (a Float32Array) from vertex `at`, moved
+// by `m` (a matrix) and tinted. Returns the next vertex.
+function write(into, at, flats, m, tint) {
   let o = at * STRIDE;
+  m = m || matrix();
+  const a0 = m[0], a1 = m[1], a2 = m[2], b0 = m[4], b1 = m[5], b2 = m[6], c0 = m[8], c1 = m[9], c2 = m[10];
+  const x = m[12], y = m[13], z = m[14];
+  const sa = 1 / (a0 * a0 + a1 * a1 + a2 * a2), sb = 1 / (b0 * b0 + b1 * b1 + b2 * b2), sc = 1 / (c0 * c0 + c1 * c1 + c2 * c2);
   for (let i = 0; i < flats.length; i++) {
-    const flat = flats[i], from = flat.corners, end = from.length;
-    const m = outer ? (flat.matrix ? multiply(outer, flat.matrix) : outer) : (flat.matrix || matrix());
-    const a0 = m[0], a1 = m[1], a2 = m[2], b0 = m[4], b1 = m[5], b2 = m[6], c0 = m[8], c1 = m[9], c2 = m[10];
-    const x = m[12], y = m[13], z = m[14];
-    // Normals take the inverse transpose; for rotation with scale that is the
-    // rotation with the scale divided out, so scaling by its inverse squared works.
-    const sa = 1 / (a0 * a0 + a1 * a1 + a2 * a2), sb = 1 / (b0 * b0 + b1 * b1 + b2 * b2), sc = 1 / (c0 * c0 + c1 * c1 + c2 * c2);
-    const red = flat.color[0], green = flat.color[1], blue = flat.color[2], alpha = flat.alpha;
-    for (let k = 0; k < end; k += 6) {
+    const from = flats[i].corners, end = from.length, alpha = flats[i].alpha;
+    const plain = !tint || flats[i].own, tr = plain ? 1 : tint[0], tg = plain ? 1 : tint[1], tb = plain ? 1 : tint[2];
+    for (let k = 0; k < end; k += RUN) {
       const px = from[k], py = from[k + 1], pz = from[k + 2];
       const nx = from[k + 3] * sa, ny = from[k + 4] * sb, nz = from[k + 5] * sc;
       const u = a0 * nx + b0 * ny + c0 * nz, v = a1 * nx + b1 * ny + c1 * nz, w = a2 * nx + b2 * ny + c2 * nz;
@@ -248,7 +366,7 @@ function write(into, at, flats, outer) {
       into[o + 1] = a1 * px + b1 * py + c1 * pz + y;
       into[o + 2] = a2 * px + b2 * py + c2 * pz + z;
       into[o + 3] = u / l; into[o + 4] = v / l; into[o + 5] = w / l;
-      into[o + 8] = red; into[o + 9] = green; into[o + 10] = blue; into[o + 11] = alpha;
+      into[o + 8] = from[k + 6] * tr; into[o + 9] = from[k + 7] * tg; into[o + 10] = from[k + 8] * tb; into[o + 11] = alpha;
       o += STRIDE;
     }
   }
@@ -256,18 +374,21 @@ function write(into, at, flats, outer) {
 }
 
 export function merge(parts) {
-  const count = countVertices(parts);
-  const vertices = new Float32Array(count * STRIDE);
-  write(vertices, 0, parts.map(flatten), null);
-  return { vertices: vertices, count: count };
+  return stamp([{ parts: parts, placements: [null] }]);
 }
 
-// The same parts stamped at many places (a whole stand of pines), each
-// placement a matrix. One array for the lot, so it draws in one go.
-export function stamp(parts, placements) {
-  const per = countVertices(parts), flats = parts.map(flatten);
-  const vertices = new Float32Array(per * placements.length * STRIDE);
+// Many things stamped at many places (a whole stand of pines), in one array
+// so it draws in one go. Each group is { parts, placements, tints }: the parts
+// of one shape, a matrix for each place it stands, and a colour to multiply
+// by, or none.
+export function stamp(groups) {
+  let count = 0;
+  for (let i = 0; i < groups.length; i++) count += countVertices(groups[i].parts) * groups[i].placements.length;
+  const vertices = new Float32Array(count * STRIDE);
   let at = 0;
-  for (let i = 0; i < placements.length; i++) at = write(vertices, at, flats, placements[i]);
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i], flats = g.parts.map(flatten);
+    for (let k = 0; k < g.placements.length; k++) at = write(vertices, at, flats, g.placements[k], g.tints && g.tints[k]);
+  }
   return { vertices: vertices, count: at };
 }

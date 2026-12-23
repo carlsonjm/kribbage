@@ -11,7 +11,7 @@ Item {
     property var fronts: [0, 0]        // front holes shown
     signal look(var point)
 
-    // The board's own frame, as the prototype's map drew it.
+    // The part of the world the map shows.
     readonly property rect box: Qt.rect(400, 400, 1800, 2000)
     readonly property real k: width / box.width
     function toMap(x, y) { return Qt.point((x - box.x) * k, (y - box.y) * k); }

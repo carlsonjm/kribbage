@@ -9,7 +9,6 @@ import "../../board/ground.mjs" as Ground
 // The trail in 3D: rolling ground with the trail painted on it, trees,
 // signs, a little life, and the four pegs. The camera rests on a point of
 // the trail and, to reach one out of view, lifts, pans and settles.
-// Built to the approved prototype (design/trail-prototype.html).
 View3D {
     id: view
 
@@ -84,8 +83,13 @@ View3D {
         antialiasingMode: SceneEnvironment.MSAA
         antialiasingQuality: SceneEnvironment.High
         tonemapMode: SceneEnvironment.TonemapModeFilmic
-        // Qt lights a little brighter than the prototype did; this brings it level.
         exposure: view.look.exposure * 0.8
+        colorAdjustmentsEnabled: true
+        adjustmentSaturation: view.look.saturation
+        adjustmentContrast: view.look.contrast
+        vignetteEnabled: true
+        vignetteStrength: 30
+        vignetteRadius: 0.12
         fog: Fog {
             enabled: true
             color: view.look.fog
@@ -161,16 +165,23 @@ View3D {
     }
     Model {
         visible: !!view.look.water
-        source: "#Rectangle"
-        position: Qt.vector3d(Trail.shoreX(1400) + 3000 - 40, -14, Trail.WORLD.h / 2)
-        eulerRotation.x: -90
-        scale: Qt.vector3d(60, 90, 1)
         receivesShadows: true
-        materials: PrincipledMaterial {
-            // Paler than its own colour: the prototype's lake took the sky.
-            baseColor: "#6b97b2"; roughness: 0.3; metalness: 0
-            opacity: 0.94; alphaMode: PrincipledMaterial.Blend
-        }
+        y: -13
+        geometry: MeshGeometry { id: lakeMesh }
+        materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 0.28; specularAmount: 0.7 }
+    }
+    // Holes, and the grass, flowers, leaves and pebbles.
+    Model {
+        receivesShadows: true
+        castsShadows: false
+        geometry: MeshGeometry { id: holeMesh }
+        materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 1; specularAmount: 0 }
+    }
+    Model {
+        receivesShadows: true
+        castsShadows: false
+        geometry: MeshGeometry { id: growthMesh }
+        materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 1; specularAmount: 0.2 }
     }
 
     // ---- Trees, bushes and rocks: one mesh per kind.
@@ -249,12 +260,12 @@ View3D {
         readonly property var at: Trail.holeAt(0, 121)
         readonly property var parts: Scene.flagParts()
         Model {
-            position: Qt.vector3d(flag.at.x - 14, 45, flag.at.y); castsShadows: true
+            position: Qt.vector3d(flag.at.x + 30, 52, flag.at.y - 22); castsShadows: true
             geometry: MeshGeometry { vertices: flag.parts.pole.vertices.buffer }
             materials: PrincipledMaterial { vertexColorsEnabled: true; metalness: 0.4; roughness: 0.4 }
         }
         Model {
-            position: Qt.vector3d(flag.at.x + 3, 79, flag.at.y); castsShadows: true
+            position: Qt.vector3d(flag.at.x + 31, 74, flag.at.y - 22); castsShadows: true
             geometry: MeshGeometry { vertices: flag.parts.cloth.vertices.buffer }
             materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 0.8; cullMode: Material.NoCulling }
         }
@@ -297,6 +308,9 @@ View3D {
         groundMesh.indices = g.indices.buffer;
         groundMesh.vertices = g.vertices.buffer;
         stands = Scene.forest(place);
+        holeMesh.vertices = Scene.holes(place).vertices.buffer;
+        growthMesh.vertices = Scene.undergrowth(place).vertices.buffer;
+        if (look.water && !lakeMesh.vertices.byteLength) lakeMesh.vertices = Scene.lake().vertices.buffer;
         groundCanvas.requestPaint();
         Qt.callLater(survey);
     }

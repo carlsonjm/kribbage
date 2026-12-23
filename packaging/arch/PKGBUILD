@@ -10,7 +10,7 @@ pkgdesc="Two-handed Cribbage against the computer"
 arch=(x86_64 aarch64)
 url="https://github.com/carlsonjm/kribbage"
 license=(GPL-3.0-or-later)
-depends=(qt6-base qt6-declarative qt6-quick3d qt6-multimedia kirigami qqc2-desktop-style
+depends=(qt6-base qt6-declarative qt6-quick3d qt6-svg qt6-multimedia kirigami qqc2-desktop-style
          kconfig ki18n kcoreaddons kdbusaddons kwindowsystem hicolor-icon-theme)
 makedepends=(cmake extra-cmake-modules git)
 provides=(kribbage)

@@ -14,7 +14,7 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 
-find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Quick3D)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Quick3D Svg)
 find_package(KF6 6.0 REQUIRED COMPONENTS Kirigami Config I18n CoreAddons DBusAddons WindowSystem)
 # Not linked, but the window will not open without it.
 find_package(KF6QQC2DesktopStyle 6.0 REQUIRED)
@@ -39,6 +39,9 @@ target_include_directories(kribbage_mesh PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 # Made by tools/sounds.py. Played through Qt Multimedia where it is
 # installed; the game is silent, and otherwise the same, where it is not.
 file(GLOB KRIBBAGE_SOUNDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS sounds/*.wav)
+
+# Made by tools/cards.mjs.
+file(GLOB KRIBBAGE_CARDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS cards/*.svg)
 
 # The rules engine is plain JavaScript shared with the node tests in test/.
 qt_add_qml_module(kribbage
@@ -78,10 +81,11 @@ qt_add_qml_module(kribbage
         qml/scene/Ambient.qml
     RESOURCES
         ${KRIBBAGE_SOUNDS}
+        ${KRIBBAGE_CARDS}
 )
 
 target_link_libraries(kribbage PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Quick3D
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Quick3D Qt6::Svg
     kribbage_meshplugin
     KF6::I18n KF6::CoreAddons KF6::DBusAddons KF6::WindowSystem)
 target_compile_definitions(kribbage PRIVATE KRIBBAGE_VERSION="${PROJECT_VERSION}")

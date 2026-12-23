@@ -10,6 +10,7 @@ Rectangle {
     property var inWords: function (cards) { return ""; }
     property var lineName: function (line) { return ""; }
     property real detail: 1
+    property string place: "forest"
     signal guideMe()
     signal closed()
 
@@ -144,10 +145,10 @@ Rectangle {
                         spacing: 8
                         Repeater {
                             model: section.modelData.hand || []
-                            Card { required property var modelData; card: modelData; cardWidth: 56; detail: page.detail }
+                            Card { required property var modelData; card: modelData; cardWidth: 56; detail: page.detail; place: page.place }
                         }
                         Item { width: 12; height: 1 }
-                        Card { visible: !!section.modelData.starter; card: section.modelData.starter || null; cardWidth: 56; detail: page.detail }
+                        Card { visible: !!section.modelData.starter; card: section.modelData.starter || null; cardWidth: 56; detail: page.detail; place: page.place }
                     }
                     Column {
                         width: parent.width
