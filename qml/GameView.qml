@@ -524,6 +524,7 @@ Rectangle {
             place: saved.place
             pegStyle: saved.pegStyle
             reducedMotion: root.reducedMotion
+            busy: root.waits.length > 0 || root.dealing || now < gains.end
         }
 
         // Tapping the trail closes the menu.
@@ -535,11 +536,13 @@ Rectangle {
             anchors.fill: parent
             property var list: []
             property int serial: 0
+            property real end: -1
             function add(player, hole, n) {
                 const h = Trail.holeAt(player, hole);
                 const l = list.filter(function (f) { return scene.now - f.t0 < 1300; });
                 l.push({ id: serial++, x: h.x, y: h.y, n: n, player: player, t0: scene.now });
                 list = l;
+                end = scene.now + 1300;
             }
             Repeater {
                 model: gains.list

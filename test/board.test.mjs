@@ -106,3 +106,13 @@ test('the ground paints with the calls QML offers', () => {
   for (const place of T.PLACE_NAMES) G.paint(ctx, place, 1);
   assert.ok(calls.ellipse > 1000 && calls.stroke > 0);
 });
+
+test('the distance to the trail is the true one, shortcuts and all', () => {
+  const pts = T.samples.filter((_, i) => i % 3 === 0);
+  for (let x = 0; x <= T.WORLD.w; x += 260) {
+    for (let y = 0; y <= T.WORLD.h; y += 140) {
+      const far = Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y)));
+      assert.ok(Math.abs(T.distToTrail(x, y) - far) < 0.01, x + ', ' + y);
+    }
+  }
+});

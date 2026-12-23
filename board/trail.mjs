@@ -158,15 +158,23 @@ function buildDistGrid() {
   const pts = samples.filter(function (_, i) { return i % 3 === 0; });
   const px = new Float32Array(pts.length), py = new Float32Array(pts.length);
   for (let i = 0; i < pts.length; i++) { px[i] = pts[i][0]; py[i] = pts[i][1]; }
+  let step = 0, last = 0;
+  for (let i = 1; i < px.length; i++) step = Math.max(step, Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]));
+  step *= 1.001;
   for (let j = 0; j < GH; j++) {
     for (let i = 0; i < GW; i++) {
       const x = i * CELL, y = j * CELL;
-      let best = 1e9;
-      for (let k = 0; k < px.length; k++) {
-        const dx = px[k] - x, dy = py[k] - y, d = dx * dx + dy * dy;
+      // No further than from the next square along, and the step between.
+      let best = i ? last + CELL + 0.001 : 1e9;
+      for (let k = 0; k < px.length;) {
+        const dx = px[k] - x, dy = py[k] - y, d = Math.sqrt(dx * dx + dy * dy);
         if (d < best) best = d;
+        // From a point this far off, the trail needs so many points to come
+        // any closer than the best: they can be passed over.
+        const skip = (d - best) / step;
+        k += skip > 1 ? skip | 0 : 1;
       }
-      distGrid[j * GW + i] = Math.sqrt(best);
+      distGrid[j * GW + i] = last = best;
     }
   }
 }

@@ -33,12 +33,49 @@ View3D {
     }
     readonly property var look: Trail.PLACES[place]
 
-    // Milliseconds since the scene started, for everything that moves.
+    // Two clocks, in milliseconds, and neither runs without a reason: every
+    // tick redraws the whole trail, which costs battery.
+    //
+    // `now` times the game: pegs, flights, waits. It runs at the screen's own
+    // pace while something is under way (`busy`, or a flight or hop here).
     property real now: 0
+    property bool busy: false
+    property real hopsEnd: -1
+    readonly property bool ticking: busy || flight.running || now < hopsEnd
     FrameAnimation {
-        running: true
-        onTriggered: view.now += frameTime * 1000
+        running: view.ticking
+        onTriggered: {
+            view.now += frameTime * 1000;
+            if (view.alive) view.lifeTime += frameTime * 1000;
+        }
     }
+    // `lifeTime` is for the fire, the animals and glowing pegs. With nothing
+    // else going on it ticks gently, only while one of them is in the
+    // picture and the window is the one in use.
+    property real lifeTime: 0
+    readonly property bool alive: !reducedMotion && visible && Window.active && Window.visibility !== Window.Minimized
+    readonly property bool glowing: pegStyle === "firefly" || pegStyle === "crystal"
+    property var lifeSeen: [true, true, true]
+    Timer {
+        interval: 33
+        repeat: true
+        running: view.alive && !view.ticking && (view.glowing || view.lifeSeen.indexOf(true) >= 0)
+        onTriggered: view.lifeTime += interval
+    }
+    // Which of the fire, the animal and the birds can be seen from here.
+    function survey() {
+        lifeSeen = Trail.ambientSpots().map(function (at, i) {
+            const reach = i === 2 ? 220 : 40, top = i === 2 ? 210 : 150;
+            const corners = [[-reach, 0], [reach, 0], [-reach, top], [reach, top]].map(function (c) { return project(at.x + c[0], at.y, c[1]); });
+            const xs = corners.map(function (p) { return p.x; }), ys = corners.map(function (p) { return p.y; });
+            return Math.max.apply(null, xs) > 0 && Math.min.apply(null, xs) < width
+                && Math.max.apply(null, ys) > 0 && Math.min.apply(null, ys) < height;
+        });
+    }
+    onCamXChanged: if (!flight.running) Qt.callLater(survey)
+    onCamYChanged: if (!flight.running) Qt.callLater(survey)
+    onWidthChanged: Qt.callLater(survey)
+    onHeightChanged: Qt.callLater(survey)
 
     camera: camera
     environment: ExtendedSceneEnvironment {
@@ -226,8 +263,9 @@ View3D {
     // ---- Life along the trail.
     Ambient {
         place: view.place
-        now: view.now
+        now: view.lifeTime
         still: view.reducedMotion
+        seen: view.lifeSeen
     }
 
     // ---- Pegs: a front and a back peg for each player.
@@ -242,7 +280,7 @@ View3D {
             return t >= 0 && t < 1 ? Math.sin(Math.PI * t) * 14 : 0;
         }
         style: view.pegStyle
-        now: view.now
+        now: view.glowing ? view.lifeTime : 0
         still: view.reducedMotion
         position: Qt.vector3d(at.x + nudge, Trail.heightAt(view.place, at.x + nudge, at.y) - 2 + hop, at.y)
     }
@@ -260,6 +298,7 @@ View3D {
         groundMesh.vertices = g.vertices.buffer;
         stands = Scene.forest(place);
         groundCanvas.requestPaint();
+        Qt.callLater(survey);
     }
     onPlaceChanged: build()
     Component.onCompleted: build()
@@ -290,6 +329,7 @@ View3D {
         flight.duration = Math.max(800, Math.min(1900, 600 + dist * 0.9));
         flight.done = done || null;
         flight.t0 = now;
+        lifeSeen = [true, true, true];      // until it lands and looks round
         flight.running = true;
     }
     FrameAnimation {
@@ -299,6 +339,7 @@ View3D {
         property var done: null
         function finish(moved) {
             running = false;
+            view.survey();
             const d = done; done = null;
             if (d) d(moved);
         }
@@ -324,5 +365,6 @@ View3D {
         b[player] = hole; m[player] = true;
         backs = b; moving = m;
         units[player][1].hopAt = now;
+        hopsEnd = now + 110;
     }
 }

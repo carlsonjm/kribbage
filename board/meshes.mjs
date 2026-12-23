@@ -202,66 +202,72 @@ export function card(w, h) {
 }
 
 // ---- Joining parts. Returns { vertices: Float32Array, count }.
-function transformPoint(m, p) {
-  return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
-          m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
-          m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
-}
-// Normals take the inverse transpose; for rotation with scale that is the
-// rotation with the scale divided out, so scaling by its inverse squared works.
-function transformNormal(m, n) {
-  const sx2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
-  const sy2 = m[4] * m[4] + m[5] * m[5] + m[6] * m[6];
-  const sz2 = m[8] * m[8] + m[9] * m[9] + m[10] * m[10];
-  const v = [n[0] / sx2, n[1] / sy2, n[2] / sz2];
-  return norm([m[0] * v[0] + m[4] * v[1] + m[8] * v[2],
-               m[1] * v[0] + m[5] * v[1] + m[9] * v[2],
-               m[2] * v[0] + m[6] * v[1] + m[10] * v[2]]);
-}
-
 export function countVertices(parts) {
   let n = 0;
   for (let i = 0; i < parts.length; i++) n += parts[i].tris.length * 3;
   return n;
 }
 
-// Writes parts into `into` (a Float32Array) from vertex `at`, each part
-// moved by `outer` (a matrix) as well as its own. Returns the next vertex.
-export function write(into, at, parts, outer) {
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    const m = outer ? (part.matrix ? multiply(outer, part.matrix) : outer) : (part.matrix || matrix());
-    const col = part.color ? linear(part.color) : [1, 1, 1];
-    const alpha = part.alpha === undefined ? 1 : part.alpha;
-    for (let t = 0; t < part.tris.length; t++) {
-      const tri = part.tris[t];
-      for (let v = 0; v < 3; v++) {
-        const p = transformPoint(m, tri.p[v]), n = transformNormal(m, tri.n[v]);
-        const o = at * STRIDE;
-        into[o] = p[0]; into[o + 1] = p[1]; into[o + 2] = p[2];
-        into[o + 3] = n[0]; into[o + 4] = n[1]; into[o + 5] = n[2];
-        into[o + 6] = 0; into[o + 7] = 0;
-        into[o + 8] = col[0]; into[o + 9] = col[1]; into[o + 10] = col[2]; into[o + 11] = alpha;
-        at++;
-      }
+// A part's corners in one plain run of numbers, position then normal: a
+// place has a quarter of a million of them, and Qt's engine reads these far
+// quicker than triangles made of arrays.
+function flatten(part) {
+  const tris = part.tris, out = new Float64Array(tris.length * 18);
+  let o = 0;
+  for (let t = 0; t < tris.length; t++) {
+    for (let v = 0; v < 3; v++) {
+      const p = tris[t].p[v], n = tris[t].n[v];
+      out[o] = p[0]; out[o + 1] = p[1]; out[o + 2] = p[2];
+      out[o + 3] = n[0]; out[o + 4] = n[1]; out[o + 5] = n[2];
+      o += 6;
     }
   }
-  return at;
+  return { corners: out, matrix: part.matrix, color: part.color ? linear(part.color) : [1, 1, 1],
+           alpha: part.alpha === undefined ? 1 : part.alpha };
+}
+
+// Writes flattened parts into `into` (a Float32Array) from vertex `at`, each
+// part moved by `outer` (a matrix) as well as its own. Returns the next vertex.
+function write(into, at, flats, outer) {
+  let o = at * STRIDE;
+  for (let i = 0; i < flats.length; i++) {
+    const flat = flats[i], from = flat.corners, end = from.length;
+    const m = outer ? (flat.matrix ? multiply(outer, flat.matrix) : outer) : (flat.matrix || matrix());
+    const a0 = m[0], a1 = m[1], a2 = m[2], b0 = m[4], b1 = m[5], b2 = m[6], c0 = m[8], c1 = m[9], c2 = m[10];
+    const x = m[12], y = m[13], z = m[14];
+    // Normals take the inverse transpose; for rotation with scale that is the
+    // rotation with the scale divided out, so scaling by its inverse squared works.
+    const sa = 1 / (a0 * a0 + a1 * a1 + a2 * a2), sb = 1 / (b0 * b0 + b1 * b1 + b2 * b2), sc = 1 / (c0 * c0 + c1 * c1 + c2 * c2);
+    const red = flat.color[0], green = flat.color[1], blue = flat.color[2], alpha = flat.alpha;
+    for (let k = 0; k < end; k += 6) {
+      const px = from[k], py = from[k + 1], pz = from[k + 2];
+      const nx = from[k + 3] * sa, ny = from[k + 4] * sb, nz = from[k + 5] * sc;
+      const u = a0 * nx + b0 * ny + c0 * nz, v = a1 * nx + b1 * ny + c1 * nz, w = a2 * nx + b2 * ny + c2 * nz;
+      const l = Math.sqrt(u * u + v * v + w * w) || 1;
+      into[o] = a0 * px + b0 * py + c0 * pz + x;
+      into[o + 1] = a1 * px + b1 * py + c1 * pz + y;
+      into[o + 2] = a2 * px + b2 * py + c2 * pz + z;
+      into[o + 3] = u / l; into[o + 4] = v / l; into[o + 5] = w / l;
+      into[o + 8] = red; into[o + 9] = green; into[o + 10] = blue; into[o + 11] = alpha;
+      o += STRIDE;
+    }
+  }
+  return o / STRIDE;
 }
 
 export function merge(parts) {
   const count = countVertices(parts);
   const vertices = new Float32Array(count * STRIDE);
-  write(vertices, 0, parts, null);
+  write(vertices, 0, parts.map(flatten), null);
   return { vertices: vertices, count: count };
 }
 
 // The same parts stamped at many places (a whole stand of pines), each
 // placement a matrix. One array for the lot, so it draws in one go.
 export function stamp(parts, placements) {
-  const per = countVertices(parts);
+  const per = countVertices(parts), flats = parts.map(flatten);
   const vertices = new Float32Array(per * placements.length * STRIDE);
   let at = 0;
-  for (let i = 0; i < placements.length; i++) at = write(vertices, at, parts, placements[i]);
+  for (let i = 0; i < placements.length; i++) at = write(vertices, at, flats, placements[i]);
   return { vertices: vertices, count: at };
 }
