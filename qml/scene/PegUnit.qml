@@ -1,137 +1,101 @@
 import QtQuick
 import QtQuick3D
 import co.goodinput.Kribbage.Mesh
-import "../../board/scene.mjs" as Scene
+import "../../board/pegs.mjs" as Pegs
 import "../../board/meshes.mjs" as Meshes
 
-// One peg on the trail, in the chosen style and the player's colour. The
-// front peg is lit; the one left behind goes dark. `phase` keeps the two
-// pegs of a pair from moving in step.
+// One peg on the trail, in the chosen set and the player's colour. `front` is
+// the one in the lead (or on its way there); the other rests where it stands.
+// The shapes are in board/pegs.mjs; how each set moves is here.
 Node {
     id: unit
 
     property int player: 0
-    property string style: "brass"
-    property bool lit: true
-    property real phase: player * 3 + (lit ? 1 : 0)
-    property real now: 0
-    property bool still: false
+    property string style: Pegs.PEG_STYLES[0]
+    property bool front: true
+    property real air: 0               // 0 on the ground, 1 when a hop lands
+    property bool step: false          // left foot, right foot
+    property bool blinking: false
+    property bool ringed: true         // a ring on the ground under the front one
 
-    readonly property var tone: Scene.TONES[player]
-    readonly property var parts: Scene.pegParts(style, lit)
-
-    scale: Qt.vector3d(1.5, 1.5, 1.5)
+    readonly property string kind: Pegs.styleOf(style)
+    readonly property var tone: Pegs.TONES[player]
+    readonly property var parts: Pegs.pegParts(kind, front, player)
+    // Up and down again, once a hop.
+    readonly property real arc: Math.sin(Math.PI * Math.min(1, air))
+    readonly property real side: step ? 1 : -1
 
     function vec(hex, k) {
         const c = Meshes.linear(hex);
         return Qt.vector3d(c[0] * k, c[1] * k, c[2] * k);
     }
-    function glassPulse() {
-        return still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 900 + phase);
-    }
 
     readonly property var finishes: ({
-        brass: brass, darkwood: darkwood, enamel: enamel, glow: glow, halo: halo,
-        stem: stem, spot: spot, glass: glass, stone: stone, core: core
+        paint: paint, brass: brass, tarnish: tarnish, enamel: enamel, glow: glow, soot: soot, halo: halo
     })
-
+    PrincipledMaterial { id: paint; vertexColorsEnabled: true; roughness: 0.62; specularAmount: 0.4 }
     // No sky to reflect, so brass is mostly a warm, glossy colour.
-    PrincipledMaterial { id: brass; baseColor: "#e0b45c"; metalness: 0.2; roughness: 0.32; specularAmount: 1 }
-    PrincipledMaterial { id: darkwood; baseColor: "#5a3d25"; roughness: 0.8 }
-    PrincipledMaterial {
-        id: enamel
-        baseColor: unit.lit ? unit.tone.main : unit.tone.dark
-        emissiveFactor: unit.lit ? unit.vec(unit.tone.main, unit.style === "toadstool" ? 0.22 : unit.style === "slim" ? 0.18 : 0.12) : Qt.vector3d(0, 0, 0)
-        roughness: unit.style === "toadstool" ? 0.4 : unit.style === "slim" ? 0.35 : 0.25
-        metalness: unit.style === "slim" ? 0.1 : 0
-    }
-    PrincipledMaterial {
-        id: glow
-        baseColor: unit.lit ? unit.tone.main : unit.tone.dark
-        emissiveFactor: unit.vec(unit.lit ? unit.tone.main : unit.tone.dark, unit.lit ? 0.9 : 0.25)
-        roughness: 0.2
-    }
+    PrincipledMaterial { id: brass; baseColor: "#edbf62"; metalness: 0.15; roughness: 0.28; specularAmount: 1 }
+    PrincipledMaterial { id: tarnish; baseColor: "#9a7b48"; metalness: 0.15; roughness: 0.5 }
+    PrincipledMaterial { id: enamel; vertexColorsEnabled: true; roughness: 0.2; emissiveFactor: unit.front ? unit.vec(unit.tone.main, 0.16) : Qt.vector3d(0, 0, 0) }
+    PrincipledMaterial { id: glow; baseColor: unit.tone.light; emissiveFactor: unit.vec(unit.tone.main, 2.2).plus(Qt.vector3d(0.25, 0.16, 0.06)); roughness: 0.3 }
+    PrincipledMaterial { id: soot; baseColor: "#4a4d55"; roughness: 0.3 }
     PrincipledMaterial {
         id: halo
         baseColor: unit.tone.main
-        emissiveFactor: unit.vec(unit.tone.main, 0.5)
-        opacity: 0.22
+        emissiveFactor: unit.vec(unit.tone.main, 0.6)
+        opacity: 0.16
         alphaMode: PrincipledMaterial.Blend
         depthDrawMode: Material.NeverDepthDraw
-    }
-    PrincipledMaterial { id: stem; baseColor: "#ece6da"; roughness: 0.7 }
-    PrincipledMaterial { id: spot; baseColor: "#fbfaf6"; roughness: 0.6 }
-    PrincipledMaterial {
-        id: glass
-        baseColor: unit.lit ? unit.tone.main : "#59616b"
-        emissiveFactor: unit.lit ? unit.vec(unit.tone.main, 0.32 + 0.16 * unit.glassPulse()) : Qt.vector3d(0, 0, 0)
-        roughness: 0.06
-        metalness: 0.1
-        opacity: unit.lit ? 0.82 : 0.9
-        alphaMode: PrincipledMaterial.Blend
-    }
-    PrincipledMaterial { id: stone; baseColor: "#5f5d57"; roughness: 0.95 }
-    PrincipledMaterial { id: core; baseColor: unit.tone.light; emissiveFactor: unit.vec(unit.tone.light, 1.4) }
-
-    // Parts that move on their own: the firefly's orb drifts and breathes,
-    // the crystal's main point turns slowly.
-    Node {
-        id: orb
-        position: unit.still ? Qt.vector3d(0, 34, 0)
-            : Qt.vector3d(Math.sin(unit.now / 900 + unit.phase) * 1.2, 34 + Math.sin(unit.now / 520 + unit.phase) * 2.4, 0)
-        Repeater3D {
-            model: unit.orbParts.length
-            delegate: Part {
-                list: unit.orbParts
-                scale: modelData.finish === "halo" && !unit.still
-                    ? Qt.vector3d(1, 1, 1).times(1 + 0.1 * Math.sin(unit.now / 260 + unit.phase)) : Qt.vector3d(1, 1, 1)
-            }
-        }
-    }
-    Node {
-        id: mainPoint
-        y: 4
-        eulerRotation.y: (0.3 + (unit.still ? 0 : unit.now / 2600)) * 180 / Math.PI
-        Repeater3D { model: unit.mainParts.length; delegate: Part { list: unit.mainParts } }
     }
 
     // Repeaters count parts by index: handing them the parts themselves
     // would copy each vertex array into a Qt list.
-    component Part: Model {
-        required property int index
-        property var list: []
-        readonly property var modelData: list[index]
-        castsShadows: modelData.finish !== "halo" && modelData.finish !== "core"
-        geometry: MeshGeometry { vertices: modelData.vertices.buffer }
-        materials: [unit.finishes[modelData.finish]]
+    Node {
+        id: figure
+        // Frogs stretch, toadstools bounce, gnomes waddle, boots roll from heel
+        // to toe; a lantern or a brass peg is simply carried.
+        readonly property real give: unit.kind === "frogs" ? 0.16 : unit.kind === "toadstools" ? 0.24 : unit.kind === "birds" ? 0.05 : 0
+        readonly property real size: Pegs.PEG_SIZES[unit.kind]
+        scale: Qt.vector3d(1 - give * unit.arc * 0.5, 1 + give * unit.arc, 1 - give * unit.arc * 0.5).times(size)
+        eulerRotation: Qt.vector3d(unit.kind === "boots" ? 26 * Math.sin(2 * Math.PI * unit.air) : unit.kind === "frogs" ? -20 * Math.cos(Math.PI * unit.air) * unit.arc : 0,
+                                   0, unit.kind === "gnomes" ? 13 * unit.side * unit.arc : 0)
+        Repeater3D {
+            model: unit.parts.length
+            delegate: Model {
+                required property int index
+                readonly property var part: unit.parts[index]
+                readonly property string node: part.node
+                visible: node === "eyes" ? !unit.blinking : node === "lids" ? !unit.front || unit.blinking : true
+                position: part.pivot ? Qt.vector3d(part.pivot[0], part.pivot[1], part.pivot[2]) : Qt.vector3d(0, 0, 0)
+                eulerRotation.z: node === "wingL" ? -flap : node === "wingR" ? flap : node === "swing" ? 24 * unit.side * Math.sin(2 * Math.PI * unit.air) : 0
+                readonly property real flap: 95 * unit.arc
+                castsShadows: part.finish !== "halo"
+                geometry: MeshGeometry { vertices: part.vertices.buffer }
+                materials: [unit.finishes[part.finish]]
+            }
+        }
     }
-    function partsOn(node) {
-        return parts.filter(function (p) { return p.node === node; });
-    }
-    readonly property var loose: partsOn("")
-    readonly property var orbParts: partsOn("orb")
-    readonly property var mainParts: partsOn("main")
-    Repeater3D { model: unit.loose.length; delegate: Part { list: unit.loose } }
 
     // A ring in the player's colour round the hole, to find the front peg by.
     Model {
-        visible: unit.lit
-        y: 2.6
-        geometry: MeshGeometry { vertices: Scene.ringMesh.vertices.buffer }
+        visible: unit.ringed && unit.front && unit.air === 0
+        y: 3
+        geometry: MeshGeometry { vertices: Pegs.ringMesh.vertices.buffer }
         materials: PrincipledMaterial { lighting: PrincipledMaterial.NoLighting; baseColor: unit.tone.main }
         castsShadows: false
         receivesShadows: false
     }
 
-    // A little light of its own, so the lit peg reads from across the trail.
+    // A little light of its own, so the front peg reads from across the trail.
     PointLight {
-        visible: unit.lit
-        position: unit.style === "firefly" ? orb.position : Qt.vector3d(0, unit.style === "crystal" ? 22 : unit.style === "toadstool" ? 18 : 34, 0)
+        visible: unit.front
+        position: unit.kind === "lanterns" ? Qt.vector3d(13, 34, 4) : Qt.vector3d(0, 52, 14)
         color: unit.tone.light
-        brightness: unit.style === "firefly" ? 1.6 : unit.style === "crystal" ? 1.0 + 0.4 * unit.glassPulse() : 0.6
+        brightness: unit.kind === "lanterns" ? 0.9 : 0.5
         constantFade: 1
         linearFade: 0
-        quadraticFade: unit.style === "firefly" ? 0.4 : 0.8
+        quadraticFade: unit.kind === "lanterns" ? 0.4 : 0.8
         castsShadow: false
     }
 }

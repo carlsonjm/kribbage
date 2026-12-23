@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as T from '../board/trail.mjs';
 import * as M from '../board/meshes.mjs';
 import * as S from '../board/scene.mjs';
+import * as P from '../board/pegs.mjs';
+import * as F from '../board/finish.mjs';
 import * as G from '../board/ground.mjs';
 
 test('holes run forward along the trail, the two lanes apart', () => {
@@ -85,13 +87,29 @@ test('the scene builds for every place and peg', () => {
       assert.ok(mesh.count > 0 && mesh.vertices.length === mesh.count * M.STRIDE && mesh.vertices.every(Number.isFinite), place);
     }
   }
-  for (const style of S.PEG_STYLES) {
+  for (const style of P.PEG_STYLES) {
+    for (const p of F.finishParts(style)) assert.ok(p.count > 0 && p.vertices.every(Number.isFinite), style);
     for (const lit of [true, false]) {
-      const parts = S.pegParts(style, lit);
+      const parts = P.pegParts(style, lit, 1);
       assert.ok(parts.length > 0);
       for (const p of parts) assert.ok(p.count > 0 && p.vertices.every(Number.isFinite), style);
     }
   }
+});
+
+test('nothing stands on the finish piece or in front of it', () => {
+  const f = T.finishSpot();
+  for (const place of T.PLACE_NAMES) {
+    assert.ok(!T.inWater(f.x + 60, f.y));
+    for (const stand of T.plantings(place)) for (const s of stand.spots) {
+      assert.ok(Math.hypot(s[0] - f.x, s[1] - f.y) > 60, place + ' ' + stand.kind);
+    }
+  }
+});
+
+test('an unknown set of pegs falls back to the first', () => {
+  assert.equal(P.styleOf('crystal'), P.PEG_STYLES[0]);
+  assert.equal(P.styleOf('gnomes'), 'gnomes');
 });
 
 test('the ground paints with the calls QML offers', () => {

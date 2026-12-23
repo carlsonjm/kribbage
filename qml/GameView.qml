@@ -56,7 +56,7 @@ Rectangle {
         id: saved
         category: "Table"
         property string place: "forest"
-        property string pegStyle: "brass"
+        property string pegStyle: "boots"
         property bool fateOn: true
         property bool advice: true
         property string sound: "table"     // off, table, woods
@@ -330,12 +330,14 @@ Rectangle {
         const target = Math.min(121, front + n);
         if (reason) say((player === 0 ? "You: " : "Computer: ") + reason);
         const follow = fly(Trail.holeAt(player, target), false);
-        const step = reducedMotion ? 0 : Math.max(40, Math.min(110, 1000 / (target - back)));
+        const step = reducedMotion ? 0 : Math.max(55, Math.min(230, 1500 / (target - back)));
         for (let k = Math.max(back, 0) + 1; k <= target; k++) {
             if (k <= front && k !== target) continue;
-            scene.stepBack(player, k);
+            // Over its partner in one long leap.
+            const time = k > front && scene.backs[player] < front ? step * 1.6 : step;
+            scene.stepBack(player, k, time);
             if (step && k < target) sound("peg");
-            if (step) yield wait(step);
+            if (step) yield wait(time);
         }
         sound("home");
         yield follow;

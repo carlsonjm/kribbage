@@ -48,17 +48,16 @@ View3D {
             if (view.alive) view.lifeTime += frameTime * 1000;
         }
     }
-    // `lifeTime` is for the fire, the animals and glowing pegs. With nothing
+    // `lifeTime` is for the fire and the animals. With nothing
     // else going on it ticks gently, only while one of them is in the
     // picture and the window is the one in use.
     property real lifeTime: 0
     readonly property bool alive: !reducedMotion && visible && Window.active && Window.visibility !== Window.Minimized
-    readonly property bool glowing: pegStyle === "firefly" || pegStyle === "crystal"
     property var lifeSeen: [true, true, true]
     Timer {
         interval: 33
         repeat: true
-        running: view.alive && !view.ticking && (view.glowing || view.lifeSeen.indexOf(true) >= 0)
+        running: view.alive && !view.ticking && view.lifeSeen.indexOf(true) >= 0
         onTriggered: view.lifeTime += interval
     }
     // Which of the fire, the animal and the birds can be seen from here.
@@ -198,7 +197,7 @@ View3D {
         }
     }
 
-    // ---- Trail markers at each quarter, the skunk boards, the finish flag.
+    // ---- Trail markers at each quarter, the skunk boards, and what waits at the finish.
     Repeater3D {
         model: Trail.signs()
         delegate: Node {
@@ -255,20 +254,10 @@ View3D {
             }
         }
     }
-    Node {
-        id: flag
-        readonly property var at: Trail.holeAt(0, 121)
-        readonly property var parts: Scene.flagParts()
-        Model {
-            position: Qt.vector3d(flag.at.x + 30, 52, flag.at.y - 22); castsShadows: true
-            geometry: MeshGeometry { vertices: flag.parts.pole.vertices.buffer }
-            materials: PrincipledMaterial { vertexColorsEnabled: true; metalness: 0.4; roughness: 0.4 }
-        }
-        Model {
-            position: Qt.vector3d(flag.at.x + 31, 74, flag.at.y - 22); castsShadows: true
-            geometry: MeshGeometry { vertices: flag.parts.cloth.vertices.buffer }
-            materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 0.8; cullMode: Material.NoCulling }
-        }
+    Finish {
+        readonly property var at: Trail.finishSpot()
+        style: view.pegStyle
+        position: Qt.vector3d(at.x, Trail.heightAt(view.place, at.x, at.y) - 1, at.y)
     }
 
     // ---- Life along the trail.
@@ -284,23 +273,46 @@ View3D {
     component Peg: PegUnit {
         property int hole: 0
         property real nudge: 0
+        // A hop in progress: from which hole, since when, for how long, how high.
+        property int from: 0
         property real hopAt: -1e9
-        readonly property var at: Trail.holeAt(player, hole)
-        readonly property real hop: {
-            const t = (view.now - hopAt) / 110;
-            return t >= 0 && t < 1 ? Math.sin(Math.PI * t) * 14 : 0;
+        property real hopFor: 1
+        property real high: 20
+        air: { const t = (view.now - hopAt) / hopFor; return t >= 0 && t < 1 ? t : 0; }
+        readonly property bool aloft: air > 0 || view.now === hopAt
+        readonly property var here: spot(hole)
+        readonly property var there: spot(from)
+        readonly property real along: aloft ? air : 1
+        readonly property real px: there.x + (here.x - there.x) * along + nudge
+        readonly property real pz: there.y + (here.y - there.y) * along
+        function spot(k) {
+            const h = Trail.holeAt(player, k), n = Trail.holeAt(player, k < 121 ? k + 1 : 120), way = k < 121 ? 1 : -1;
+            // Turned the way the trail runs, but never so far that its face is lost.
+            return { x: h.x, y: h.y, turn: (n.x - h.x) * way / (Math.hypot(n.x - h.x, n.y - h.y) || 1) * 38 };
         }
         style: view.pegStyle
-        now: view.glowing ? view.lifeTime : 0
-        still: view.reducedMotion
-        position: Qt.vector3d(at.x + nudge, Trail.heightAt(view.place, at.x + nudge, at.y) - 2 + hop, at.y)
+        blinking: front && view.blink === player + 1
+        eulerRotation.y: there.turn + (here.turn - there.turn) * along
+        position: Qt.vector3d(px, Trail.heightAt(view.place, px, pz) - 1 + arc * high, pz)
     }
-    // While a player pegs, their back peg is lit and climbs past the front.
+    // While a player pegs, their back peg wakes and climbs past the front.
     property var moving: [false, false]
-    Peg { id: frontYou; player: 0; lit: true; hole: view.fronts[0] }
-    Peg { id: backYou; player: 0; lit: view.moving[0]; hole: view.backs[0]; nudge: view.backs[0] === view.fronts[0] && !view.moving[0] ? -18 : 0 }
-    Peg { id: frontThem; player: 1; lit: true; hole: view.fronts[1] }
-    Peg { id: backThem; player: 1; lit: view.moving[1]; hole: view.backs[1]; nudge: view.backs[1] === view.fronts[1] && !view.moving[1] ? -18 : 0 }
+    Peg { id: frontYou; player: 0; front: true; hole: view.fronts[0] }
+    Peg { id: backYou; player: 0; front: view.moving[0]; hole: view.backs[0]; nudge: view.backs[0] === view.fronts[0] && !view.moving[0] ? -46 : 0 }
+    Peg { id: frontThem; player: 1; front: true; hole: view.fronts[1]; nudge: view.fronts[1] ? 0 : 22 }
+    Peg { id: backThem; player: 1; front: view.moving[1]; hole: view.backs[1]; nudge: view.backs[1] === view.fronts[1] && !view.moving[1] ? -24 : 0 }
+
+    // A blink now and then from a front peg that has eyes: two frames drawn
+    // every few seconds, and none while the window is out of use.
+    property int blink: 0              // 1 for you, 2 for the computer
+    Timer {
+        interval: view.blink ? 130 : 3800
+        repeat: true
+        running: view.alive && ["frogs", "birds", "toadstools"].indexOf(view.pegStyle) >= 0
+        onRunningChanged: view.blink = 0
+        onTriggered: { view.blink = view.blink ? 0 : last; if (!view.blink) last = 3 - last; }
+        property int last: 1
+    }
 
     // ---- Building a place.
     function build() {
@@ -373,12 +385,18 @@ View3D {
         f[player] = front; b[player] = back; m[player] = false;
         fronts = f; backs = b; moving = m;
     }
-    // One hole forward for the climbing peg, with a little hop.
-    function stepBack(player, hole) {
+    // One hop forward for the climbing peg, to `hole`, taking `ms`. It clears
+    // its partner with the highest hop of all.
+    function stepBack(player, hole, ms) {
+        const unit = units[player][1], before = backs[player];
         const b = backs.slice(), m = moving.slice();
         b[player] = hole; m[player] = true;
+        unit.from = before;
+        unit.step = !unit.step;
+        unit.high = before < fronts[player] && hole > fronts[player] ? 58 : pegStyle === "frogs" || pegStyle === "birds" ? 26 : 13;
+        unit.hopFor = Math.max(1, ms);
+        unit.hopAt = now;
         backs = b; moving = m;
-        units[player][1].hopAt = now;
-        hopsEnd = now + 110;
+        hopsEnd = now + ms;
     }
 }

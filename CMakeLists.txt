@@ -43,6 +43,9 @@ file(GLOB KRIBBAGE_SOUNDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS
 # Made by tools/cards.mjs.
 file(GLOB KRIBBAGE_CARDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS cards/*.svg)
 
+# Made by tools/PegPictures.qml, for the menu.
+file(GLOB KRIBBAGE_PEGS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS pegs/*.png)
+
 # The rules engine is plain JavaScript shared with the node tests in test/.
 qt_add_qml_module(kribbage
     URI co.goodinput.Kribbage
@@ -75,13 +78,17 @@ qt_add_qml_module(kribbage
         board/trail.mjs
         board/meshes.mjs
         board/scene.mjs
+        board/pegs.mjs
+        board/finish.mjs
         board/ground.mjs
         qml/scene/TrailScene.qml
         qml/scene/PegUnit.qml
+        qml/scene/Finish.qml
         qml/scene/Ambient.qml
     RESOURCES
         ${KRIBBAGE_SOUNDS}
         ${KRIBBAGE_CARDS}
+        ${KRIBBAGE_PEGS}
 )
 
 target_link_libraries(kribbage PRIVATE

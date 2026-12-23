@@ -86,6 +86,17 @@ export function sAt(k) {
   return START + (k - 1) * STEP + Math.floor((k - 1) / 5) * GAP;
 }
 
+// Where the piece at the finish stands (board/finish.mjs), and whether a spot
+// is one it needs to itself: nothing grows there or stands in front of it.
+export function finishSpot() {
+  const h = holeAt(0, 121);
+  return { x: h.x + 118, y: h.y - 8 };
+}
+function atFinish(x, y, low) {
+  const f = finishSpot();
+  return Math.abs(x - f.x) < (low ? 58 : 86) && y > f.y - (low ? 46 : 70) && y < f.y + (low ? 52 : 150);
+}
+
 // Skunk lines cross halfway between hole k and the next: [hole, stripes].
 export const SKUNK_LINES = [[90, 1], [60, 2]];
 export function skunkS(k) {
@@ -230,7 +241,7 @@ export function signs() {
   const out = [];
   const post = function (k, text, sub) {
     const p = k === 0 ? along(sAt(0) - 70) : along(sub ? skunkS(k) : sAt(k));
-    const side = k === 0 ? 0 : sub ? -66 : 60;
+    const side = k === 0 ? -58 : sub ? -66 : 60;
     out.push({ x: p.x + p.nx * side, y: p.y + p.ny * side, text: text, sub: sub || '' });
   };
   post(0, 'Start'); post(30, '30'); post(60, '60'); post(90, '90');
@@ -277,12 +288,21 @@ export function plantings(placeName) {
       const tilt = it.kind === 'rock' ? r() * 0.4 : low ? 0 : (r() - 0.5) * 0.09;
       placed.push([x, y, sc, sc * (it.kind === 'rock' ? 0.7 + r() * 0.6 : 0.9 + r() * 0.24), r() * Math.PI * 2, tilt]);
     }
-    return { kind: it.kind, colors: it.colors, spots: placed };
+    // Taken out afterwards, so the rest of the wood stands where it did.
+    const start = signs()[0];
+    return { kind: it.kind, colors: it.colors, spots: placed.filter(function (s) {
+      return !atFinish(s[0], s[1], false) && !(Math.abs(s[0] - start.x) < 50 && Math.abs(s[1] - start.y) < 34);
+    }) };
   });
 }
 let signCache = null;
 function signSpots() {
-  if (!signCache) signCache = signs();
+  if (!signCache) {
+    // The start sign once stood on the trail itself, and the woods were
+    // planted round it there.
+    const p = along(sAt(0) - 70);
+    signCache = [{ x: p.x, y: p.y }].concat(signs().slice(1));
+  }
   return signCache;
 }
 
@@ -321,6 +341,6 @@ export function growth(placeName) {
       if (kind === 'fern' && grove(x, y) < 0.45) continue;
       spots.push([x, y, 0.7 + r() * 0.7, r() * Math.PI * 2, r()]);
     }
-    return { kind: kind, spots: spots };
+    return { kind: kind, spots: spots.filter(function (s) { return kind === 'leaf' || !atFinish(s[0], s[1], true); }) };
   });
 }

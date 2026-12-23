@@ -256,93 +256,6 @@ export function lake() {
   return merge([{ tris: tris, shade: function (x, y, z) { return tint([x, y, z]); } }]);
 }
 
-// ---- Pegs. Player colours: red for you, blue for the computer, on every
-// set. A peg is a list of parts, each a mesh with its own finish:
-// { vertices, count, finish, node }. `finish` names a material the scene
-// knows; `node` names a part that moves on its own (the firefly's orb, the
-// crystal's main point).
-export const TONES = [
-  { main: '#C8241C', dark: '#5e1612', light: '#ff8a7a' },
-  { main: '#1F5BC8', dark: '#14306a', light: '#8ab4ff' }
-];
-export const PEG_STYLES = ['brass', 'slim', 'firefly', 'toadstool', 'crystal'];
-export const PEG_NAMES = { brass: 'Brass', slim: 'Classic', firefly: 'Fireflies', toadstool: 'Toadstools', crystal: 'Crystals' };
-
-function part(tris, m, finish, node) {
-  const mesh = merge([{ tris: tris, matrix: m }]);
-  return { vertices: mesh.vertices, count: mesh.count, finish: finish, node: node || '' };
-}
-function parts(list, finish, node) {
-  const mesh = merge(list);
-  return { vertices: mesh.vertices, count: mesh.count, finish: finish, node: node || '' };
-}
-
-// Finishes: brass, darkwood, enamel (the player's colour, lit or not),
-// glow (bright, the firefly orb), halo (soft see-through glow), stem,
-// spot, glass (crystal), stone, core (crystal's lit heart).
-// The ring that marks where a front peg stands.
-export const ringMesh = merge([{ tris: torus(6.6, 0.75, 4, 28), matrix: M(0, 0, 0, Math.PI / 2, 0, 0, 1, 1, 0.5) }]);
-
-export function pegParts(style, lit) {
-  if (style === 'brass') {
-    // A tournament-board peg: polished brass, enamel top in red or blue.
-    return [
-      part(cylinder(2.6, 1.6, 30, 16, true), M(0, 15), 'brass'),
-      part(torus(3.2, 0.9, 8, 20), M(0, 30, 0, Math.PI / 2), 'brass'),
-      part(cylinder(5.6, 4.6, 6, 20, true), M(0, 34), 'brass'),
-      part(sphere(5.4, 20, 10, Math.PI / 2), M(0, 37, 0, 0, 0, 0, 1, 0.55, 1), 'enamel')
-    ];
-  }
-  if (style === 'firefly') {
-    // A thin stake with a glowing orb that drifts above it.
-    const out = [
-      part(cylinder(0.9, 1.3, 26, 6), M(0, 13), 'darkwood'),
-      part(torus(2.4, 0.5, 6, 14), M(0, 26, 0, Math.PI / 2), 'brass'),
-      part(sphere(lit ? 4 : 2.6, 18, 12), M(0, 0, 0), 'glow', 'orb')
-    ];
-    if (lit) out.push(part(sphere(7, 16, 10), M(0, 0, 0), 'halo', 'orb'));
-    return out;
-  }
-  if (style === 'toadstool') {
-    // A pale stem, a cap in the player's colour, soft spots.
-    const spots = [[0, 25.2, 0], [5, 22.5, 3], [-5, 22.4, 3.2], [3.5, 23, -5], [-4.2, 22.8, -4.4]].map(function (s) {
-      return { tris: sphere(1.3, 8, 6), matrix: M(s[0], s[1], s[2], 0, 0, 0, 1, 0.45, 1) };
-    });
-    return [
-      part(cylinder(2.6, 3.4, 20, 12, true), M(0, 10), 'stem'),
-      part(sphere(9, 20, 12, Math.PI / 2), M(0, 19, 0, 0, 0, 0, 1, 0.75, 1), 'enamel'),
-      parts(spots, 'spot')
-    ];
-  }
-  if (style === 'crystal') {
-    // A cluster of six-sided quartz points on a rough stone, lit from a
-    // core inside the main point. The dark one is smoky quartz.
-    const point = function (r, h) {
-      return [{ tris: cylinder(r, r * 1.05, h, 6), matrix: M(0, h / 2) },
-              { tris: cone(r, r * 2.1, 6), matrix: M(0, h + r * 1.05) }];
-    };
-    const placed = function (r, h, x, z, lean, turn, tilt) {
-      const outer = matrix(x, 4, z, tilt || 0, turn, lean);
-      return point(r, h).map(function (p) {
-        return { tris: p.tris, matrix: multiplyM(outer, p.matrix) };
-      });
-    };
-    const out = [
-      parts(point(4.6, 26), 'glass', 'main'),
-      parts(placed(2.6, 13, 5.2, 2.4, -0.42, 1.1).concat(placed(2.1, 9, -4.6, 1.8, 0.5, 2.3), placed(1.6, 7, -1.2, -4.6, 0.25, 0.8, -0.45)), 'glass'),
-      part(dodecahedron(7), M(0, 2.5, 0, 0, 0, 0, 1.25, 0.55, 1.1), 'stone')
-    ];
-    if (lit) out.push(part(cylinder(1.4, 1.4, 22, 6), M(0, 15), 'core'));
-    return out;
-  }
-  // Classic: a slim shaft with a rounded head.
-  return [
-    part(cylinder(3.2, 2.4, 34, 14, true), M(0, 17), 'enamel'),
-    part(cylinder(4.2, 4.2, 2.4, 16, true), M(0, 33), 'enamel'),
-    part(sphere(4.2, 16, 10, Math.PI / 2), M(0, 34), 'enamel')
-  ];
-}
-
 // ---- Life along the trail.
 export function campfireParts(stoneColor) {
   const stones = [], logs = [];
@@ -399,26 +312,10 @@ export function birdParts() {
   };
 }
 
-// The finish flag and the sign boards.
+// The sign boards.
 export function signParts(board) {
   return {
     pole: merge([{ tris: box(5, 52, 5), matrix: M(0, 26), color: board }]),
     board: merge([{ tris: box(52, 26, 4), matrix: M(0, 52), color: board }])
-  };
-}
-// A chequered flag, caught as it ripples; its near edge is on the pole.
-export function flagParts() {
-  const squares = [], light = linear('#F8F8FF'), dark = linear('#1b1d24'), w = 7, h = 7;
-  const at = function (i, j) { return [i * w, j * h - i * i * 0.12, Math.sin(i * 1.15) * 3.2 * Math.min(1, i / 2)]; };
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
-    const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
-    const slope = (b[2] - a[2]) / w, l = Math.hypot(slope, 1), f = [-slope / l, 0, 1 / l], k = [slope / l, 0, -1 / l];
-    const shine = 1 - slope * 0.5, tone = ((i + j) % 2 ? dark : light).map(function (v) { return v * shine; });
-    squares.push({ tris: [{ p: [a, b, c], n: [f, f, f] }, { p: [a, c, d], n: [f, f, f] }, { p: [a, c, b], n: [k, k, k] }, { p: [a, d, c], n: [k, k, k] }],
-                   own: true, shade: function () { return tone; } });
-  }
-  return {
-    pole: merge([{ tris: cylinder(1.4, 1.8, 104, 8, true), color: '#c9a35a' }, { tris: sphere(3, 10, 6), matrix: M(0, 53), color: '#e0b45c' }]),
-    cloth: merge(squares)
   };
 }

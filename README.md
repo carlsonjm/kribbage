@@ -38,7 +38,11 @@ Standard Cribbage rules, played offline. Free and open source.
   and average hand, and after every game where the points came from: the play,
   your hands or your cribs.
 - **A trail instead of a board.** Your pegs walk a path through Forest,
-  Autumn or Winter, with five peg styles to pick from.
+  Autumn or Winter.
+- **Pegs with a life of their own.** Walking boots, leapfrogs, songbirds,
+  gnomes, lanterns, toadstools or plain brass. The one in front looks the
+  part, the one behind naps until its turn to leap, and each set has its own
+  welcome waiting at the finish: a tent, a lily pond, a birdhouse and more.
 - **Cards of its own.** The Jacks are foxes, the Queens owls and the Kings
   stags, and each trail has its own card back.
 - **The Fate meter, if you want it.** Bad luck fills it, and a full meter
@@ -129,8 +133,10 @@ same files run in the app and under node.
   - `trail.mjs` – the path, every hole, skunk lines, the three places
     (Forest, Autumn, Winter) and the lie of the ground in each
   - `meshes.mjs` – shapes as flat vertex arrays (cylinders, cones, spheres…)
-  - `scene.mjs` – the ground, trees, undergrowth, holes, lake, pegs and
+  - `scene.mjs` – the ground, trees, undergrowth, holes, lake and
     wildlife built from them
+  - `pegs.mjs` – the peg sets, front and back, for both players
+  - `finish.mjs` – what waits at the end of the trail for each set
   - `ground.mjs` – paints the ground and the trail
 - `qml/GameController.qml` – joins the screens to the rules and paces the
   computer's moves. Draws nothing. Waits while the screen animates (`hold`).
@@ -138,12 +144,15 @@ same files run in the app and under node.
   animation, and lays the panels over the trail.
 - `qml/Sounds.qml` – plays `sounds/`, which `tools/sounds.py` makes. Loaded
   only while sound is on; without Qt Multimedia the game is simply silent.
-- `qml/scene/` – the 3D trail (`TrailScene`), pegs (`PegUnit`), and the
+- `qml/scene/` – the 3D trail (`TrailScene`), pegs (`PegUnit`), the
+  finish (`Finish`), and the
   campfire, critter and birds (`Ambient`).
 - `qml/table/` – cards, buttons, panels, the menu, How to play and the
   corner map.
 - `cards/` – the pictures on the cards and their backs, which
   `tools/cards.mjs` draws.
+- `pegs/` – the pictures of the pegs in the menu, which
+  `tools/PegPictures.qml` draws.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.

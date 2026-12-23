@@ -266,6 +266,48 @@ export function tuft(blades, h, width, spread, seed) {
   return out;
 }
 
+// A body drawn round a line: at each point of `spine`, [x, y, z, wide, deep],
+// an oval as wide as that to left and right and as deep the other way, and
+// the ends closed. For limbs, hats, boots and small animals.
+export function tube(spine, seg) {
+  let last = null;
+  const rings = spine.map(function (s, i) {
+    const a = spine[Math.max(0, i - 1)], b = spine[Math.min(spine.length - 1, i + 1)];
+    const t = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    // Each oval carries on from the one before, so a line that doubles back
+    // does not twist what is drawn round it.
+    const k = last ? dot(last, t) : 0;
+    const side = last ? norm([last[0] - t[0] * k, last[1] - t[1] * k, last[2] - t[2] * k]) : cross(norm([0, t[2], -t[1]]), t), up = cross(t, side);
+    last = side;
+    const ring = [];
+    for (let k = 0; k < seg; k++) {
+      const u = (k + 0.5) / seg * Math.PI * 2, c = Math.cos(u) * s[3], d = Math.sin(u) * (s[4] === undefined ? s[3] : s[4]);
+      ring.push([s[0] + side[0] * c + up[0] * d, s[1] + side[1] * c + up[1] * d, s[2] + side[2] * c + up[2] * d]);
+    }
+    return ring;
+  });
+  const out = [], face = function (a, b, c, from) {
+    const n = cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+    if (Math.hypot(n[0], n[1], n[2]) < 1e-6) return;
+    const o = [(a[0] + b[0] + c[0]) / 3 - from[0], (a[1] + b[1] + c[1]) / 3 - from[1], (a[2] + b[2] + c[2]) / 3 - from[2]];
+    const flat = norm(n);
+    if (dot(n, o) >= 0) out.push({ p: [a, b, c], n: [flat, flat, flat] });
+    else { const back = [-flat[0], -flat[1], -flat[2]]; out.push({ p: [a, c, b], n: [back, back, back] }); }
+  };
+  for (let i = 0; i + 1 < rings.length; i++) {
+    const m = [0, 1, 2].map(function (k) { return (spine[i][k] + spine[i + 1][k]) / 2; });
+    for (let k = 0; k < seg; k++) {
+      const a = rings[i][k], b = rings[i][(k + 1) % seg], c = rings[i + 1][k], d = rings[i + 1][(k + 1) % seg];
+      face(a, b, d, m); face(a, d, c, m);
+    }
+  }
+  [0, rings.length - 1].forEach(function (i) {
+    const inner = spine[i ? i - 1 : 1];
+    for (let k = 1; k + 1 < seg; k++) face(rings[i][0], rings[i][k], rings[i][k + 1], inner);
+  });
+  return out;
+}
+
 // Eight facets, for buds and petals too small to need more.
 export function bud(r) {
   const out = [], k = r * 1.15;

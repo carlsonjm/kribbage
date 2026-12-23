@@ -1,5 +1,5 @@
 import QtQuick
-import "../../board/scene.mjs" as Scene
+import "../../board/pegs.mjs" as Pegs
 import "../../engine/record.mjs" as Record
 
 // The menu: what a new game will be, where the trail runs, which pegs,
@@ -11,7 +11,7 @@ Rectangle {
     property int length: 1
     property string level: "steady"
     property string place: "forest"
-    property string pegStyle: "brass"
+    property string pegStyle: "boots"
     property bool fateOn: true
     property var record: Record.newRecord()
     property string ending: ""         // what Start would put an end to, if anything
@@ -209,12 +209,52 @@ Rectangle {
                 width: parent.width
                 spacing: 6
                 Repeater {
-                    model: Scene.PEG_STYLES
-                    Option {
+                    model: Pegs.PEG_STYLES
+                    Rectangle {
+                        id: tile
                         required property string modelData
-                        text: Scene.PEG_NAMES[modelData]
-                        pressedOn: menu.pegStyle === modelData
-                        onClicked: menu.pegChosen(modelData)
+                        readonly property bool chosen: Pegs.styleOf(menu.pegStyle) === modelData
+                        width: Math.floor((parent.width - 18) / 4)
+                        height: picture.height + tileName.implicitHeight + 10
+                        radius: 12
+                        color: chosen ? Qt.rgba(248 / 255, 248 / 255, 1, 0.24) : tileHover.hovered ? "#333333" : "#242424"
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                        Image {
+                            id: picture
+                            y: 2
+                            width: parent.width
+                            height: Math.round(width * 7 / 9)
+                            source: "../../pegs/" + tile.modelData + ".png"
+                            mipmap: true
+                        }
+                        Text {
+                            id: tileName
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: picture.height + 3
+                            text: Pegs.PEG_NAMES[tile.modelData]
+                            color: "#F8F8FF"
+                            font.pixelSize: 12
+                        }
+                        Rectangle {
+                            visible: tile.activeFocus
+                            anchors.fill: parent
+                            anchors.margins: -3
+                            radius: 14
+                            color: "transparent"
+                            border.width: 2
+                            border.color: "#F8F8FF"
+                        }
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: tileName.text
+                        Accessible.checkable: true
+                        Accessible.checked: chosen
+                        Accessible.onPressAction: menu.pegChosen(modelData)
+                        activeFocusOnTab: true
+                        Keys.onReturnPressed: menu.pegChosen(modelData)
+                        Keys.onEnterPressed: menu.pegChosen(modelData)
+                        Keys.onSpacePressed: menu.pegChosen(modelData)
+                        HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: menu.pegChosen(tile.modelData) }
                     }
                 }
             }

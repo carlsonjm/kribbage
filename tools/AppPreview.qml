@@ -24,7 +24,7 @@ Window {
         // --menu opens the menu; --place and --peg choose the look.
         Component.onCompleted: {
             settings.place = window.option("place", "forest");
-            settings.pegStyle = window.option("peg", "brass");
+            settings.pegStyle = window.option("peg", "boots");
             if (window.option("menu", "") !== "") menuOpen = true;
         }
     }
