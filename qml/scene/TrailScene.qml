@@ -171,12 +171,7 @@ View3D {
                 materials: PrincipledMaterial {
                     roughness: 0.9
                     baseColorMap: Texture {
-                        mipFilter: Texture.Linear
                         sourceItem: Rectangle {
-                            // Seen small, the words lose their thin strokes without this.
-                            layer.enabled: true
-                            layer.mipmap: true
-                            layer.smooth: true
                             width: 256; height: 128
                             color: sign.board
                             Column {
