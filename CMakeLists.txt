@@ -49,6 +49,8 @@ qt_add_qml_module(kribbage
         engine/score.mjs
         engine/game.mjs
         engine/ai.mjs
+        engine/advice.mjs
+        engine/cribworth.mjs
         engine/fate.mjs
         engine/match.mjs
         engine/record.mjs

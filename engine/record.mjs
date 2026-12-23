@@ -8,13 +8,26 @@ import { LEVELS } from './ai.mjs';
 
 // Seat 0 is the person, 1 the computer.
 export function newTally() {
-  return { scores: [0, 0], play: [0, 0], hands: [0, 0], cribs: [0, 0], shown: [0, 0], shownPoints: [0, 0], best: [0, 0] };
+  return { scores: [0, 0], play: [0, 0], hands: [0, 0], cribs: [0, 0], shown: [0, 0], shownPoints: [0, 0], best: [0, 0],
+    throws: 0, goodThrows: 0, hinted: false, lastThrow: null };
+}
+
+// The person's throw this hand, as judged by advice.mjs. One made on a hint
+// is remembered for the look back but does not count for or against them.
+export function noteThrow(tally, judged) {
+  tally.lastThrow = { toss: judged.yours.toss, better: judged.best.toss, cost: judged.cost, good: judged.good, hinted: tally.hinted };
+  if (tally.hinted) return;
+  tally.throws++;
+  if (judged.good) tally.goodThrows++;
 }
 
 // Feeds one game event to the tally. Points are what the pegs moved, so the
 // three sources always add up to the score, even on the hand that pegs out.
 export function noteEvent(tally, event) {
-  if (event.type === 'score') {
+  if (event.type === 'deal') {
+    tally.hinted = false;
+    tally.lastThrow = null;
+  } else if (event.type === 'score') {
     const moved = event.score - tally.scores[event.player];
     tally.scores[event.player] = event.score;
     const source = event.reason === 'hand' ? tally.hands : event.reason === 'crib' ? tally.cribs : tally.play;
@@ -36,7 +49,7 @@ function newLine() {
 }
 
 export function newRecord() {
-  const record = { best: 0, shown: 0, shownPoints: 0, levels: {} };
+  const record = { best: 0, shown: 0, shownPoints: 0, throws: 0, goodThrows: 0, levels: {} };
   for (const level of LEVELS) record.levels[level] = newLine();
   return record;
 }
@@ -57,6 +70,8 @@ export function recordGame(record, level, winner, skunk, tally) {
   }
   record.shown += tally.shown[0];
   record.shownPoints += tally.shownPoints[0];
+  record.throws += tally.throws;
+  record.goodThrows += tally.goodThrows;
   record.best = Math.max(record.best, tally.best[0]);
 }
 
@@ -75,7 +90,7 @@ export function readRecord(text) {
   let saved = null;
   try { saved = JSON.parse(text); } catch (e) { return record; }
   if (!saved || typeof saved !== 'object') return record;
-  for (const key of ['best', 'shown', 'shownPoints']) if (isCount(saved[key])) record[key] = saved[key];
+  for (const key of ['best', 'shown', 'shownPoints', 'throws', 'goodThrows']) if (isCount(saved[key])) record[key] = saved[key];
   for (const level of LEVELS) {
     const from = saved.levels && saved.levels[level], to = record.levels[level];
     if (from) for (const key of Object.keys(to)) if (isCount(from[key])) to[key] = from[key];

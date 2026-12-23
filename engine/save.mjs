@@ -7,6 +7,7 @@ import { rng, newDeck, sameCard } from './cards.mjs';
 import { LEVELS } from './ai.mjs';
 import { LENGTHS } from './match.mjs';
 import { TARGET } from './game.mjs';
+import { newTally } from './record.mjs';
 
 const VERSION = 1;
 const PHASES = ['discard', 'cut', 'play', 'show', 'over'];
@@ -61,6 +62,8 @@ export function read(text) {
   if (t.game.phase === 'over' && (t.match.bestOf === 1 || t.match.winner !== null)) return null;
   t.game.random = rng(t.game.random);
   t.fateRandom = rng(t.fateRandom);
+  // A game saved before the tally kept something starts that part at zero.
+  t.tally = Object.assign(newTally(), t.tally);
   delete t.version;
   return t;
 }

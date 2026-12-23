@@ -46,6 +46,7 @@ Rectangle {
         property string place: "forest"
         property string pegStyle: "brass"
         property bool fateOn: true
+        property bool advice: true
         property int length: 1
         property string level: "steady"
     }
@@ -74,6 +75,7 @@ Rectangle {
     property var receipt: null         // { step, player, cards, lines, total }
     property int hilite: -1            // a line of the receipt, lifted
     property var picked: []            // the two cards chosen for the crib
+    property var hinted: null          // the hint taken this hand, from advice.mjs
     property bool dealing: false
     property bool fatedStarter: false
     property bool running: false
@@ -96,6 +98,14 @@ Rectangle {
     readonly property var rankLabels: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
     readonly property var suitNames: ({ s: "spades", h: "hearts", d: "diamonds", c: "clubs" })
     readonly property var suitSymbols: ({ s: "♠", h: "♥", d: "♦", c: "♣" })
+
+    // Cards as words in a line of text, red suits in red.
+    function inWords(cards) {
+        return cards.map(function (c) {
+            const red = c.suit === "h" || c.suit === "d";
+            return "<font color='" + (red ? "#FF8A7A" : "#A8A8AE") + "'>" + rankLabels[c.rank] + suitSymbols[c.suit] + "</font>";
+        }).join(" ");
+    }
 
     // ---- Time: one clock for every wait, driven by the scene's frames.
     property var waits: []
@@ -170,7 +180,7 @@ Rectangle {
 
     function* handle(e) {
         if (e.type === "deal") {
-            pileView = []; receipt = null; picked = []; hilite = -1; fatedStarter = false;
+            pileView = []; receipt = null; picked = []; hinted = null; hilite = -1; fatedStarter = false;
             say(e.dealer === 0 ? "Your deal, so the crib is yours" : "The computer deals, so the crib is its");
             if (!reducedMotion) {
                 dealing = true;
@@ -247,6 +257,15 @@ Rectangle {
             controller.play(c);
         }
     }
+    // Lifts the two cards best laid in the crib; the choice stays theirs.
+    function takeHint() {
+        if (!canHint) return;
+        hinted = controller.hint();
+        if (hinted) picked = hinted.toss.slice();
+    }
+    readonly property bool hintHeld: !!hinted && picked.length === 2
+        && picked.every(function (c) { return hinted.toss.some(function (t) { return same(t, c); }); })
+    readonly property bool canHint: saved.advice && phase === "discard" && !running && !dealing && !hinted
     function act() {
         if (running || !g) return;
         if (awaitingFate) { controller.callFate(); return; }
@@ -264,7 +283,7 @@ Rectangle {
         scene.setPegs(0, 0, 0);
         scene.setPegs(1, 0, 0);
         scene.rest(Trail.holeAt(0, 4));
-        receipt = null; pileView = []; picked = []; hilite = -1;
+        receipt = null; pileView = []; picked = []; hinted = null; hilite = -1;
     }
     function startMatch(length) {
         resetBoard();
@@ -339,6 +358,11 @@ Rectangle {
         height: parent.height - header.height - 16
         clip: true
         readonly property bool narrow: width < 760
+        // No room for the button beside the hand: it goes above it instead.
+        readonly property bool buttonAbove: width / 2 < 2.7 * cw + 380
+        // While a hand is counted in a small window, the table steps aside to
+        // the left corner so the count and the button have the right.
+        readonly property bool aside: !!root.receipt && (width < 1180 || height < 620)
         readonly property real cw: Math.max(54, Math.min(100, root.width * 0.07))
         readonly property real pw: Math.max(40, Math.min(64, root.width * 0.046))
 
@@ -492,6 +516,7 @@ Rectangle {
             width: eventText.implicitWidth + 28
             height: eventText.implicitHeight + 16
             opacity: 0
+            visible: !stage.aside
             Behavior on opacity { NumberAnimation { duration: 200 } }
             Text { id: eventText; anchors.centerIn: parent; color: theme.ghost; font.pixelSize: 14 }
             Accessible.role: Accessible.StaticText
@@ -514,7 +539,8 @@ Rectangle {
 
         // ---- The map, bottom right.
         Panel {
-            visible: !stage.narrow
+            id: mapPanel
+            visible: !stage.narrow && !(receiptPanel.visible && receiptPanel.y + receiptPanel.height > y - 8)
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: 12
@@ -537,18 +563,30 @@ Rectangle {
             id: promptPanel
             anchors.horizontalCenter: parent.horizontalCenter
             y: table.y - height - 12
-            width: Math.min(promptText.implicitWidth + 28, stage.width - 32)
-            height: promptText.implicitHeight + 16
-            visible: promptText.text !== "" && !banner.visible
-            Text {
-                id: promptText
+            width: promptRow.width + 28
+            height: promptRow.height + 16
+            visible: promptText.text !== "" && !banner.visible && !stage.aside
+            Row {
+                id: promptRow
                 anchors.centerIn: parent
-                width: Math.min(implicitWidth, stage.width - 60)
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                color: theme.ghost
-                font.pixelSize: 15
-                text: root.prompt
+                spacing: 12
+                Text {
+                    id: promptText
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, stage.width - 60 - (hintButton.visible ? hintButton.width + 12 : 0))
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
+                    color: theme.ghost
+                    font.pixelSize: 15
+                    text: root.prompt
+                }
+                PillButton {
+                    id: hintButton
+                    visible: root.canHint
+                    pillHeight: 36; fontSize: 13
+                    text: "Hint"
+                    onClicked: root.takeHint()
+                }
             }
             Accessible.role: Accessible.StaticText
             Accessible.name: promptText.text
@@ -558,9 +596,9 @@ Rectangle {
         Panel {
             id: table
             visible: !banner.visible
-            anchors.horizontalCenter: parent.horizontalCenter
-            // On a narrow window the button sits above the hand, so the table moves up for it.
-            y: stage.height - stage.cw * 1.41 - 48 - height - (stage.narrow ? 64 : 0)
+            x: stage.aside ? 12 : (stage.width - width) / 2
+            // Where the button sits above the hand, the table moves up for it.
+            y: stage.aside ? stage.height - height - 12 : stage.height - stage.cw * 1.41 - 48 - height - (stage.buttonAbove ? 64 : 0)
             width: Math.min(tableRow.implicitWidth + 32, stage.width - 32)
             height: tableRow.implicitHeight + 24
             Row {
@@ -585,7 +623,7 @@ Rectangle {
                     }
                 }
                 Slot {
-                    visible: !(root.receipt && root.receipt.step === "crib")
+                    visible: !stage.aside && !(root.receipt && root.receipt.step === "crib")
                     label: root.rev >= 0 && root.g && root.g.dealer === 0 ? "Your crib" : "Its crib"
                     Repeater {
                         model: root.rev >= 0 && root.g ? Math.max(1, root.g.crib.length) : 1
@@ -600,6 +638,9 @@ Rectangle {
                     Text {
                         visible: !root.receipt && root.pileView.length === 0
                         anchors.centerIn: parent
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
                         text: root.phase === "play" ? "Lay a card" : "The play starts here"
                         color: theme.ghostSoft
                         font.pixelSize: 12
@@ -687,7 +728,7 @@ Rectangle {
             anchors.right: parent.right
             anchors.rightMargin: stage.narrow ? 12 : 160
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: stage.narrow ? stage.cw * 1.41 + 40 : 24
+            anchors.bottomMargin: root.receipt || root.phase === "over" ? 24 : stage.buttonAbove ? stage.cw * 1.41 + 40 : 24
             spacing: 6
             Text {
                 anchors.right: parent.right
@@ -725,9 +766,16 @@ Rectangle {
             visible: !!root.receipt && root.phase !== "over"
             anchors.right: parent.right
             anchors.rightMargin: 12
-            y: stage.narrow ? stage.height - height - 8 : 12
+            y: 12
             width: Math.min(320, stage.width - 24)
             height: receiptBody.implicitHeight + 24
+            // Lines close up when a big count would run into the button below.
+            readonly property int lineFont: lineHeight < 17 ? 12 : 14
+            readonly property real lineHeight: {
+                const n = root.receipt ? root.receipt.lines.length : 0;
+                const room = stage.height - 12 - 24 - 84 - 72 - (lookBack.visible ? lookBack.height + 2 : 0);
+                return n ? Math.max(14, Math.min(40, room / n - 2)) : 40;
+            }
             Column {
                 id: receiptBody
                 x: 12
@@ -750,7 +798,7 @@ Rectangle {
                         required property int index
                         readonly property int runningTotal: root.receipt.lines.slice(0, index + 1).reduce(function (s, l) { return s + l.points; }, 0)
                         width: receiptBody.width
-                        height: 40
+                        height: receiptPanel.lineHeight
                         radius: 10
                         color: index === root.hilite || lineHover.hovered ? theme.pressed : "transparent"
                         activeFocusOnTab: true
@@ -766,20 +814,17 @@ Rectangle {
                                 width: 76
                                 text: modelData.kind === "run" ? "Run of " + modelData.points : modelData.kind.charAt(0).toUpperCase() + modelData.kind.slice(1)
                                 color: theme.ghost
-                                font.pixelSize: 14
+                                font.pixelSize: receiptPanel.lineFont
                             }
                             Text {
                                 width: lineRow.width - 16 - 76 - 64 - 18
                                 textFormat: Text.StyledText
-                                text: modelData.cards.map(function (c) {
-                                    const red = c.suit === "h" || c.suit === "d";
-                                    return "<font color='" + (red ? "#FF8A7A" : "#A8A8AE") + "'>" + root.rankLabels[c.rank] + root.suitSymbols[c.suit] + "</font>";
-                                }).join(" ")
-                                font.pixelSize: 14
+                                text: root.inWords(modelData.cards)
+                                font.pixelSize: receiptPanel.lineFont
                                 elide: Text.ElideRight
                             }
-                            Text { width: 32; horizontalAlignment: Text.AlignRight; text: "+" + modelData.points; color: theme.ghostSoft; font.pixelSize: 14 }
-                            Text { width: 32; horizontalAlignment: Text.AlignRight; text: lineRow.runningTotal; color: theme.ghost; font.pixelSize: 14; font.weight: Font.DemiBold }
+                            Text { width: 32; horizontalAlignment: Text.AlignRight; text: "+" + modelData.points; color: theme.ghostSoft; font.pixelSize: receiptPanel.lineFont }
+                            Text { width: 32; horizontalAlignment: Text.AlignRight; text: lineRow.runningTotal; color: theme.ghost; font.pixelSize: receiptPanel.lineFont; font.weight: Font.DemiBold }
                         }
                         HoverHandler { id: lineHover; onHoveredChanged: if (hovered) root.hilite = lineRow.index }
                         TapHandler { onTapped: root.hilite = root.hilite === lineRow.index ? -1 : lineRow.index }
@@ -802,6 +847,21 @@ Rectangle {
                         text: root.receipt ? root.receipt.total : ""
                         color: theme.ghost; font.pixelSize: 22; font.weight: Font.DemiBold
                     }
+                }
+                // How the two laid in the crib compare with the best two.
+                Text {
+                    id: lookBack
+                    visible: root.lookBackText !== ""
+                    width: receiptBody.width
+                    leftPadding: 8
+                    rightPadding: 8
+                    topPadding: 10
+                    bottomPadding: 4
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.StyledText
+                    text: root.lookBackText
+                    color: theme.ghostSoft
+                    font.pixelSize: 13
                 }
             }
         }
@@ -985,6 +1045,8 @@ Rectangle {
             }
             onPlaceChosen: (place) => saved.place = place
             onPegChosen: (style) => saved.pegStyle = style
+            advice: saved.advice
+            onAdviceToggled: (on) => saved.advice = on
             onFateToggled: (on) => { saved.fateOn = on; controller.setFateOn(on); }
         }
     }
@@ -996,6 +1058,8 @@ Rectangle {
     readonly property string prompt: {
         if (rev < 0 || !g) return "";
         if (dealing) return "Shuffling and dealing";
+        if (phase === "discard" && hintHeld)
+            return "Averages " + hinted.hand.toFixed(1) + " in hand, and " + (g.dealer === 0 ? "your crib " : "gives the computer's crib ") + hinted.crib.toFixed(1);
         if (phase === "discard") return "Choose two cards for " + (g.dealer === 0 ? "your crib" : "the computer's crib");
         if (phase === "cut" && awaitingFate) return "Fate is full. Call on it, and the cut falls on the best card for your hand.";
         if (phase === "cut") return "Cutting for the starter";
@@ -1017,8 +1081,19 @@ Rectangle {
     }
     readonly property bool canAct: actText !== "" && actEnabled
     readonly property bool actEnabled: !running && (phase !== "discard" || picked.length === 2)
-    readonly property string note: phase === "discard" && picked.length === 2 && g
-        ? "The four you keep: " + controller.keptWorth(g.hands[0], picked) + " in hand" : ""
+    readonly property string note: {
+        if (phase !== "discard" || picked.length !== 2 || !g || hintHeld) return "";
+        return "The four you keep: " + controller.keptWorth(g.hands[0], picked) + " in hand";
+    }
+    readonly property string lookBackText: {
+        const t = rev >= 0 && saved.advice && receipt && receipt.player === 0 && receipt.step !== "crib" ? controller.tally.lastThrow : null;
+        if (!t) return "";
+        const laid = "You laid " + inWords(t.toss) + " in the crib";
+        if (t.hinted && t.good) return laid + ", as the hint said.";
+        if (t.cost < 0.005) return laid + ", the best choice.";
+        if (t.good) return laid + ", as good as any.";
+        return laid + ". " + inWords(t.better) + " would average " + t.cost.toFixed(1) + (t.cost.toFixed(1) === "1.0" ? " point" : " points") + " more.";
+    }
     readonly property var bannerLines: {
         if (rev < 0 || !g || phase !== "over") return [];
         const m = controller.match, w = m.wins, other = g.scores[1 - g.winner];
@@ -1039,7 +1114,8 @@ Rectangle {
     }
 
     // ---- Playing from the keyboard: 1 to 6 for the cards in your hand from
-    // the left, the arrows to walk along them, Enter for the button, M for the menu.
+    // the left, the arrows to walk along them, Enter for the button, H for a
+    // hint, M for the menu.
     Keys.onPressed: (event) => {
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
         event.accepted = true;
@@ -1051,6 +1127,7 @@ Rectangle {
             if (card && card.enabled_) choose(card.modelData);
         } else if (event.key === Qt.Key_Left) walk(-1);
         else if (event.key === Qt.Key_Right) walk(1);
+        else if (event.key === Qt.Key_H) takeHint();
         else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !event.isAutoRepeat) { if (canAct) act(); }
         else event.accepted = false;
     }

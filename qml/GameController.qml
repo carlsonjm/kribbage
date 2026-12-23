@@ -3,6 +3,7 @@ import "../engine/game.mjs" as Game
 import "../engine/ai.mjs" as Ai
 import "../engine/cards.mjs" as Cards
 import "../engine/score.mjs" as Score
+import "../engine/advice.mjs" as Advice
 import "../engine/fate.mjs" as Fate
 import "../engine/match.mjs" as Match
 import "../engine/record.mjs" as Record
@@ -107,7 +108,20 @@ QtObject {
     }
 
     function discard(cards) {
-        act(function () { Game.discard(game, you, cards); });
+        act(function () {
+            const six = game.hands[you];
+            Game.discard(game, you, cards);
+            Record.noteThrow(tally, Advice.judgeThrow(six, cards, game.dealer === you));
+        });
+    }
+
+    // The best two to lay in the crib, with what they and the rest are
+    // worth (advice.mjs). Null when it is not the time to choose.
+    function hint() {
+        if (!game || game.phase !== "discard" || game.discarded[you])
+            return null;
+        tally.hinted = true;
+        return Advice.rankThrows(game.hands[you], game.dealer === you)[0];
     }
 
     function play(card) {

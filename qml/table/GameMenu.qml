@@ -19,6 +19,8 @@ Rectangle {
     signal placeChosen(string place)
     signal pegChosen(string style)
     signal fateToggled(bool on)
+    property bool advice: true
+    signal adviceToggled(bool on)
     signal closed()
 
     color: Qt.rgba(20 / 255, 20 / 255, 20 / 255, 0.92)
@@ -57,6 +59,60 @@ Rectangle {
     component Option: PillButton {
         pillHeight: 36
         fontSize: 13
+    }
+    // A switch with what it does beside it.
+    component Choice: Item {
+        id: choice
+        property string title: ""
+        property string about: ""
+        property bool on: false
+        property color tint: Qt.rgba(248 / 255, 248 / 255, 1, 0.5)
+        signal toggled()
+        width: parent.width
+        height: Math.max(words.implicitHeight, 28) + 16
+        Column {
+            id: words
+            y: 14
+            width: parent.width - 58
+            Text { text: choice.title; color: "#F8F8FF"; font.pixelSize: 14 }
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: choice.about
+                color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
+                font.pixelSize: 12
+            }
+        }
+        Rectangle {
+            id: toggle
+            anchors.right: parent.right
+            y: 14
+            width: 46
+            height: 28
+            radius: 14
+            color: choice.on ? choice.tint : "#3a3a3a"
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: choice.title
+            Accessible.checked: choice.on
+            activeFocusOnTab: true
+            Keys.onSpacePressed: choice.toggled()
+            Keys.onReturnPressed: choice.toggled()
+            Rectangle {
+                x: choice.on ? 21 : 3
+                y: 3
+                width: 22
+                height: 22
+                radius: 11
+                color: "#F8F8FF"
+                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            }
+            Rectangle {
+                visible: toggle.activeFocus
+                anchors.fill: parent; anchors.margins: -4; radius: 18
+                color: "transparent"; border.width: 2; border.color: "#F8F8FF"
+            }
+            TapHandler { onTapped: choice.toggled() }
+        }
     }
     component Divider: Rectangle { width: parent.width; height: 1; color: Qt.rgba(248 / 255, 248 / 255, 1, 0.14) }
 
@@ -153,52 +209,18 @@ Rectangle {
             Item { width: 1; height: 16 }
             Divider {}
 
-            Item {
-                width: parent.width
-                height: Math.max(fateText.implicitHeight, 28) + 16
-                Column {
-                    id: fateText
-                    y: 14
-                    width: parent.width - 58
-                    Text { text: "Fate meter"; color: "#F8F8FF"; font.pixelSize: 14 }
-                    Text {
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        text: "Fills on bad luck. Call on it at the cut for the best card."
-                        color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
-                        font.pixelSize: 12
-                    }
-                }
-                Rectangle {
-                    id: toggle
-                    anchors.right: parent.right
-                    y: 14
-                    width: 46
-                    height: 28
-                    radius: 14
-                    color: menu.fateOn ? "#C49BFF" : "#3a3a3a"
-                    Accessible.role: Accessible.CheckBox
-                    Accessible.name: "Fate meter"
-                    Accessible.checked: menu.fateOn
-                    activeFocusOnTab: true
-                    Keys.onSpacePressed: menu.fateToggled(!menu.fateOn)
-                    Keys.onReturnPressed: menu.fateToggled(!menu.fateOn)
-                    Rectangle {
-                        x: menu.fateOn ? 21 : 3
-                        y: 3
-                        width: 22
-                        height: 22
-                        radius: 11
-                        color: "#F8F8FF"
-                        Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                    }
-                    Rectangle {
-                        visible: toggle.activeFocus
-                        anchors.fill: parent; anchors.margins: -4; radius: 18
-                        color: "transparent"; border.width: 2; border.color: "#F8F8FF"
-                    }
-                    TapHandler { onTapped: menu.fateToggled(!menu.fateOn) }
-                }
+            Choice {
+                title: "Fate meter"
+                about: "Fills on bad luck. Call on it at the cut for the best card."
+                tint: "#C49BFF"
+                on: menu.fateOn
+                onToggled: menu.fateToggled(!menu.fateOn)
+            }
+            Choice {
+                title: "Advice on the crib"
+                about: "A hint while you choose, and after the count, how your choice compares."
+                on: menu.advice
+                onToggled: menu.adviceToggled(!menu.advice)
             }
 
             // How it has gone, a line for each opponent met.
@@ -235,6 +257,12 @@ Rectangle {
                     topPadding: 4
                     text: "Best hand " + menu.record.best + ", average "
                         + (menu.record.shownPoints / Math.max(1, menu.record.shown)).toFixed(1)
+                    color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
+                    font.pixelSize: 12
+                }
+                Text {
+                    visible: menu.advice && menu.record.throws > 0
+                    text: "Good choices for the crib: " + menu.record.goodThrows + " of " + menu.record.throws
                     color: Qt.rgba(248 / 255, 248 / 255, 1, 0.66)
                     font.pixelSize: 12
                 }

@@ -12,6 +12,7 @@
 import { newDeck, value, without } from './cards.mjs';
 import { handTotal, scorePlay, pileCount } from './score.mjs';
 import { playable } from './game.mjs';
+import { rankThrows } from './advice.mjs';
 
 export const LEVELS = ['easy', 'steady', 'sharp'];
 
@@ -31,23 +32,8 @@ function pairs(list) {
   return out;
 }
 
-// What two cards are likely to bring a crib, from the cards alone. Fives,
-// pairs, fifteens and near-runs make a crib; wide gaps kill it.
-function cribLean(a, b) {
-  let lean = 4.2;
-  if (a.rank === b.rank) lean += 2.3;
-  if (value(a) + value(b) === 15) lean += 1.8;
-  if (a.rank === 5) lean += 1.2;
-  if (b.rank === 5) lean += 1.2;
-  const gap = Math.abs(a.rank - b.rank);
-  if (gap === 1) lean += 0.8;
-  else if (gap === 2) lean += 0.4;
-  else if (gap > 4 && a.rank !== b.rank) lean -= 0.5;
-  if (a.rank === 11 || b.rank === 11) lean += 0.25;
-  return lean;
-}
-
 export function chooseDiscard(hand, isDealer, level = 'steady', random = Math.random) {
+  if (level === 'sharp') return rankThrows(hand, isDealer)[0].toss;
   const unseen = without(newDeck(), hand);
   let best = null;
   const options = [];
@@ -60,7 +46,6 @@ export function chooseDiscard(hand, isDealer, level = 'steady', random = Math.ra
       let sum = 0;
       for (const s of unseen) sum += handTotal(keep, s);
       worth = sum / unseen.length;
-      if (level === 'sharp') worth += (isDealer ? 1 : -1) * cribLean(toss[0], toss[1]);
     }
     options.push({ toss, worth });
     if (!best || worth > best.worth) best = { toss, worth };

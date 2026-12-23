@@ -15,6 +15,9 @@ Standard Cribbage rules, played offline. Free and open source.
 - **A computer opponent at three strengths:** Easy, Steady and Sharp.
 - **Single games or matches,** best of 3, 5 or 7. A skunk counts two games,
   a double skunk three.
+- **Advice on the crib, if you want it.** Ask for a hint while you choose, and
+  after the count see how your two cards compared with the best two. Switch it
+  off in the menu.
 - **Your game waits for you.** Close the window mid-hand and Kribbage opens
   on the same cards, pegs and count.
 - **A record worth keeping.** Wins and losses against each opponent, your best
@@ -44,6 +47,7 @@ From the keyboard:
 | 1 to 6 | Picks a card, counting from the left of your hand |
 | Left, Right | Walks along your hand; Space picks the card |
 | Enter | Presses the button for what comes next |
+| H | Gives a hint for the crib |
 | M | Opens and closes the menu |
 
 New to Cribbage? Each step says what to do next ("Lay two in the crib",
@@ -81,6 +85,10 @@ same files run in the app and under node.
   - `game.mjs` – one game start to finish: deal, crib, starter and his
     heels, the play with go and last card, the show, skunks
   - `ai.mjs` – the computer at three strengths: easy, steady, sharp
+  - `advice.mjs` – every way to throw two cards, weighed; behind the hint, the
+    look back after the count, and Sharp's own throws
+  - `cribworth.mjs` – what each pair of cards brings a crib on average, made by
+    `tools/cribworth.mjs`
   - `match.mjs` – best of 3, 5 or 7; skunks count two games, double skunks three
   - `fate.mjs` – the Fate meter: bad luck fills it, and a full meter can be
     called on at the cut to turn the best card for your hand. Kept beside
