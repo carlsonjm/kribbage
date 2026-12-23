@@ -10,6 +10,7 @@ Item {
     property real cardWidth: 70
     property bool dim: false
     property bool raised: false      // lifted, ringed: part of a counted line
+    property bool shaded: false      // done with, but still worth a look
     property bool fated: false       // turned by Fate: a violet glow
     property color ring: "transparent"
     property bool interactive: false
@@ -116,6 +117,14 @@ Item {
             suit: root.card ? root.card.suit : "s"
             size: root.width * 0.46
         }
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: 10
+        color: "#141414"
+        opacity: root.shaded ? 0.55 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 200 } }
     }
     // Rings: white for a counted card, the player's colour on the pile.
     Rectangle {

@@ -93,7 +93,13 @@ Rectangle {
 
     // ---- What the screen shows, which runs behind the rules while events play.
     property var shownScores: [0, 0]
-    property var pileView: []          // [{ card, player }]
+    // Every card laid this hand, in order: { rank, suit, player, past, lit,
+    // fromX, fromY, fromWidth }. `past` once the count has gone back to zero,
+    // `lit` while it is part of what was just scored, and where on the stage
+    // it flew in from (fromWidth 0: it was already there).
+    ListModel { id: laid }
+    property int laidCount: 0          // what the cards of this count add to
+    property int laidPast: 0           // how many are from counts before it
     property var receipt: null         // { step, player, cards, lines, total }
     property int hilite: -1            // a line of the receipt, lifted
     property var picked: []            // the two cards chosen for the crib
@@ -248,7 +254,7 @@ Rectangle {
 
     function* handle(e) {
         if (e.type === "deal") {
-            pileView = []; receipt = null; picked = []; hinted = null; suggested = null; hilite = -1; fatedStarter = false;
+            clearLaid(); receipt = null; picked = []; hinted = null; suggested = null; hilite = -1; fatedStarter = false;
             say(e.dealer === 0 ? "Your deal, so the crib is yours" : "The computer deals, so the crib is its");
             if (!reducedMotion) {
                 dealing = true;
@@ -271,25 +277,27 @@ Rectangle {
             say((fatedStarter ? "Fate: the cut falls on the " : "Starter: ") + rankLabels[e.card.rank] + " of " + suitNames[e.card.suit]);
             yield wait(fatedStarter ? 1300 : 700);
         } else if (e.type === "play") {
-            const p = pileView.slice();
-            p.push({ card: e.card, player: e.player });
-            pileView = p;
+            light([]);
+            lay(e.card, e.player, whereHeld(e.card, e.player));
             sound("card");
-            yield wait(260);
+            yield wait(300);
         } else if (e.type === "go") {
             say(e.player === 0 ? "You say go" : "Computer says go");
             sound("go");
             yield wait(800);
         } else if (e.type === "reset") {
             yield wait(900);
-            pileView = [];
+            backToZero();
+            yield wait(200);
         } else if (e.type === "show") {
             const s = controller.game.show;
             hilite = -1;
+            clearLaid();
             receipt = { step: e.step, player: e.player, cards: s.cards.slice(), lines: s.lines, total: e.total };
             sound(e.total >= 12 ? "good" : "turn");
             yield wait(600);
         } else if (e.type === "score") {
+            if (e.reason === "play") light(e.lines);
             yield* peg(e.player, e.points, why(e));
         } else if (e.type === "over") {
             sound(e.winner === 0 ? "won" : "lost");
@@ -320,6 +328,47 @@ Rectangle {
         s[player] = target;
         shownScores = s;
         yield wait(260);
+    }
+
+    // ---- The cards laid in the play.
+    function lay(card, player, from) {
+        laid.append({ rank: card.rank, suit: card.suit, player: player, past: false, lit: false,
+                      fromX: from ? from.x : 0, fromY: from ? from.y : 0, fromWidth: from ? from.width : 0 });
+        laidCount += Cards.value(card);
+    }
+    function light(lines) {
+        for (let i = 0; i < laid.count; i++) {
+            const c = laid.get(i);
+            laid.setProperty(i, "lit", !c.past && lines.some(function (l) { return l.cards.some(function (x) { return same(x, c); }); }));
+        }
+    }
+    function backToZero() {
+        light([]);
+        for (let i = 0; i < laid.count; i++) laid.setProperty(i, "past", true);
+        laidPast = laid.count;
+        laidCount = 0;
+    }
+    function clearLaid() {
+        laid.clear();
+        laidPast = 0;
+        laidCount = 0;
+    }
+    // Where a card is about to leave from, on the stage.
+    function whereHeld(card, player) {
+        if (reducedMotion) return null;
+        if (player === 1) {
+            const last = theirs.itemAt(theirs.count - 1);
+            if (!last) return null;
+            const p = last.mapToItem(stage, 0, 0);
+            return { x: p.x, y: p.y, width: last.width };
+        }
+        for (let i = 0; i < held.count; i++) {
+            const c = held.itemAt(i);
+            if (!same(c.modelData, card)) continue;
+            const p = c.mapToItem(stage, 0, 0);
+            return { x: p.x, y: p.y, width: c.width };
+        }
+        return null;
     }
 
     // ---- Moves.
@@ -379,7 +428,7 @@ Rectangle {
         scene.setPegs(0, 0, 0);
         scene.setPegs(1, 0, 0);
         scene.rest(Trail.holeAt(0, 4));
-        receipt = null; pileView = []; picked = []; hinted = null; suggested = null; hilite = -1;
+        receipt = null; clearLaid(); picked = []; hinted = null; suggested = null; hilite = -1;
     }
     function startMatch(length) {
         welcoming = false;
@@ -396,7 +445,12 @@ Rectangle {
         scene.rest(Trail.holeAt(0, Math.max(4, g.scores[0])));
         shownScores = g.scores.slice();
         fatedStarter = controller.fatedStarter;
-        pileView = g.pile.map(function (c) { return { card: c, player: Save.laidBy(g, c) }; });
+        clearLaid();
+        if (g.phase === "play") {
+            for (const pile of g.pastPiles) for (const c of pile) lay(c, Save.laidBy(g, c), null);
+            backToZero();
+            for (const c of g.pile) lay(c, Save.laidBy(g, c), null);
+        }
         if (g.phase === "show")
             receipt = { step: g.show.step, player: g.show.player, cards: g.show.cards.slice(), lines: g.show.lines, total: g.show.total };
         const you = g.scores[0], them = g.scores[1];
@@ -631,6 +685,7 @@ Rectangle {
             visible: !root.dealing && (root.phase === "discard" || root.phase === "play")
             Accessible.name: "Computer's hand"
             Repeater {
+                id: theirs
                 model: root.rev >= 0 && root.g ? root.g.hands[1].length : 0
                 Card { cardWidth: 34 }
             }
@@ -694,6 +749,7 @@ Rectangle {
         // ---- The table: starter, crib, the cards laid, and the count.
         Panel {
             id: table
+            z: 1       // a card on its way here crosses over the hand
             visible: !banner.visible && !root.welcoming
             x: stage.aside ? 12 : (stage.width - width) / 2
             // Where the button sits above the hand, the table moves up for it.
@@ -732,33 +788,79 @@ Rectangle {
                 Rectangle { width: 1; height: stage.pw * 1.41 + 20; color: theme.line; anchors.verticalCenter: parent.verticalCenter }
                 // The pile: yours sit low, the computer's sit high with a blue ring.
                 Item {
-                    width: Math.max(stage.pw * 2, pileRow.implicitWidth)
+                    width: Math.max(stage.pw * 2, root.receipt ? countRow.implicitWidth : pileRow.implicitWidth)
                     height: stage.pw * 1.41 + 28
                     Text {
-                        visible: !root.receipt && root.pileView.length === 0
+                        visible: !root.receipt && laid.count === 0
                         anchors.centerIn: parent
                         width: parent.width
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
-                        text: root.phase === "play" ? "Lay a card" : "The play starts here"
+                        text: root.phase !== "play" ? "The play starts here" : controller.yourTurn ? "Lay a card" : "The computer lays first"
                         color: theme.ghostSoft
                         font.pixelSize: 12
                     }
+                    // Cards from before the count went back stay, close together and
+                    // in shade; the ones being added up stand apart from them.
                     Row {
                         id: pileRow
+                        visible: !root.receipt
+                        anchors.verticalCenter: parent.verticalCenter
+                        Repeater {
+                            id: pile
+                            model: laid
+                            Item {
+                                id: spot
+                                required property int index
+                                required property int rank
+                                required property string suit
+                                required property int player
+                                required property bool past
+                                required property bool lit
+                                required property real fromX
+                                required property real fromY
+                                required property real fromWidth
+                                readonly property bool last: index === laid.count - 1
+                                readonly property bool lastPast: !last && index === root.laidPast - 1
+                                width: last ? stage.pw : lastPast ? stage.pw + 10 : stage.pw * (past ? 0.4 : 0.58)
+                                height: stage.pw * 1.41
+                                // 1 in the hand it came from, 0 in its place here.
+                                property real away: fromWidth > 0 ? 1 : 0
+                                NumberAnimation on away { running: spot.fromWidth > 0; to: 0; duration: 280; easing.type: Easing.OutCubic }
+                                readonly property point start: {
+                                    if (!away) return Qt.point(0, 0);
+                                    const here = spot.mapFromItem(stage, fromX, fromY);
+                                    return Qt.point(here.x * away, (here.y - seat) * away);
+                                }
+                                readonly property real seat: player === 1 ? -12 : 12
+                                Card {
+                                    x: spot.start.x
+                                    y: spot.seat + spot.start.y
+                                    transformOrigin: Item.TopLeft
+                                    scale: 1 + (spot.fromWidth / stage.pw - 1) * spot.away
+                                    cardWidth: stage.pw
+                                    card: ({ rank: spot.rank, suit: spot.suit })
+                                    shaded: spot.past
+                                    raised: spot.lit
+                                    ring: spot.player === 1 ? theme.them : "transparent"
+                                }
+                            }
+                        }
+                    }
+                    Row {
+                        id: countRow
+                        visible: !!root.receipt
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: -stage.pw * 0.42
                         Repeater {
-                            model: root.receipt ? root.receipt.cards : root.pileView
+                            model: root.receipt ? root.receipt.cards : []
                             Card {
                                 required property var modelData
-                                readonly property bool counted: root.counted(card)
                                 cardWidth: stage.pw
-                                card: root.receipt ? modelData : modelData.card
-                                raised: counted
-                                ring: !root.receipt && modelData.player === 1 ? theme.them : "transparent"
+                                card: modelData
+                                raised: root.counted(modelData)
                                 transform: Translate {
-                                    y: counted ? -14 : root.receipt ? 0 : modelData.player === 1 ? -12 : 12
+                                    y: raised ? -14 : 0
                                     Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                                 }
                             }
@@ -769,7 +871,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 64
                     Text {
-                        text: root.receipt ? root.receipt.total : root.phase === "play" && root.rev >= 0 ? controller.count() : 0
+                        text: root.receipt ? root.receipt.total : root.laidCount
                         color: theme.ghost
                         font.pixelSize: 44
                         font.weight: Font.DemiBold
@@ -1246,7 +1348,8 @@ Rectangle {
         if (phase === "discard") return "Choose two cards for " + (g.dealer === 0 ? "your crib" : "the computer's crib");
         if (phase === "cut" && awaitingFate) return "Fate is full. Call on it, and the cut falls on the best card for your hand.";
         if (phase === "cut") return "Cutting for the starter";
-        if (phase === "play") return controller.yourTurn ? (controller.youMustSayGo ? "Nothing fits under 31. Say go." : suggested ? suggestion : "Your turn. Lay a card.") : "The computer is thinking";
+        if (phase === "play") return controller.yourTurn ? (controller.youMustSayGo ? "Nothing fits under 31. Say go." : suggested ? suggestion
+            : g.goSaid[1] ? "The computer said go. Lay another card." : "Your turn. Lay a card.") : "The computer is thinking";
         if (phase === "show" && !receipt) return "Counting";
         if (phase === "show") return showTitle + " counts " + receipt.total;
         if (phase === "over" && running) return "Pegging out";

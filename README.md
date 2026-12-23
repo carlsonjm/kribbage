@@ -12,6 +12,9 @@ Standard Cribbage rules, played offline. Free and open source.
 - **A full game of Cribbage.** The deal, the crib, the starter, the play to
   31 with go and last card, the show, and skunks. Every hand's count is
   shown line by line, so you can see where each point came from.
+- **A play you can follow.** Cards cross from hand to table, the ones that
+  score light up, and cards from before the count went back to zero stay in
+  view.
 - **A computer opponent at three strengths:** Easy, Steady and Sharp. Sharp
   plays the hand out in its head before it lays a card. None of them ever
   sees yours.
