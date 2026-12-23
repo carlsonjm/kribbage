@@ -125,6 +125,8 @@ Rectangle {
     readonly property int rev: controller.revision
     readonly property var g: rev >= 0 ? controller.game : null
     readonly property string phase: controller.phase
+    // Two still to lay in the crib.
+    readonly property bool choosing: phase === "discard" && rev >= 0 && !g.discarded[0]
     readonly property bool awaitingFate: controller.fateReady && !running
 
     // True when `c` is one of the cards in the lifted line of the count.
@@ -393,7 +395,7 @@ Rectangle {
     // ---- Moves.
     function choose(c) {
         if (running || !g) return;
-        if (phase === "discard") {
+        if (choosing) {
             const p = picked.slice();
             const i = p.findIndex(function (s) { return same(s, c); });
             if (i >= 0) p.splice(i, 1);
@@ -417,7 +419,7 @@ Rectangle {
     readonly property bool hintHeld: !!hinted && picked.length === 2
         && picked.every(function (c) { return hinted.toss.some(function (t) { return same(t, c); }); })
     readonly property bool canHint: saved.advice && !running && !dealing
-        && (phase === "discard" ? !hinted : controller.yourTurn && !suggested && controller.playable(0).length > 1)
+        && (phase === "discard" ? choosing && !hinted : controller.yourTurn && !suggested && controller.playable(0).length > 1)
     readonly property string suggestion: {
         if (!suggested) return "";
         const name = rankLabels[suggested.card.rank] + suitSymbols[suggested.card.suit];
@@ -489,7 +491,7 @@ Rectangle {
     property string lastAsked: ""
     function ask() {
         const now = welcoming && !menuOpen && !rulesOpen ? welcomeAsk.text + " " + welcomeAbout.text : settled && !menuOpen && !rulesOpen
-            && (phase === "discard" || awaitingFate || (phase === "play" && controller.yourTurn)) ? prompt : "";
+            && (choosing || awaitingFate || (phase === "play" && controller.yourTurn)) ? prompt : "";
         if (now && now !== lastAsked) tell(now);
         lastAsked = now;
     }
@@ -978,7 +980,7 @@ Rectangle {
                     readonly property real off: index - (hand.cards.length - 1) / 2
                     chosen: root.picked.some(function (s) { return root.same(s, modelData); })
                         || (!!root.suggested && root.same(root.suggested.card, modelData))
-                    readonly property bool can: root.phase === "discard" || (controller.yourTurn && hand.legal.some(function (l) { return root.same(l, modelData); }))
+                    readonly property bool can: root.choosing || (controller.yourTurn && hand.legal.some(function (l) { return root.same(l, modelData); }))
                     card: modelData
                     spoken: Words.cardName(modelData) + (root.phase === "play" && controller.yourTurn && !can ? ", too high to lay" : "")
                     cardWidth: stage.cw
@@ -1425,6 +1427,7 @@ Rectangle {
         if (dealing) return "Shuffling and dealing";
         if (phase === "discard" && hintHeld)
             return "Averages " + hinted.hand.toFixed(1) + " in hand, and " + (g.dealer === 0 ? "your crib " : "gives the computer's crib ") + hinted.crib.toFixed(1);
+        if (phase === "discard" && !choosing) return "The computer is choosing";
         if (phase === "discard") return "Choose two cards for " + (g.dealer === 0 ? "your crib" : "the computer's crib");
         if (phase === "cut" && awaitingFate) return "Fate is full. Call on it for the best cut for your hand.";
         if (phase === "cut") return "Cutting for the starter";
@@ -1438,7 +1441,7 @@ Rectangle {
     }
     readonly property string actText: {
         if (rev < 0 || !g || dealing) return "";
-        if (phase === "discard") return "Lay two in the crib";
+        if (phase === "discard") return choosing ? "Lay two in the crib" : "";
         if (phase === "cut") return awaitingFate ? "Call on Fate" : "";
         if (phase === "play") return controller.yourTurn && controller.youMustSayGo ? "Go" : "";
         if (phase === "show") return !receipt ? "" : receipt.step === "crib" ? "Deal the next hand" : g.showStep === 0 ? "Count the dealer's hand" : "Turn the crib";

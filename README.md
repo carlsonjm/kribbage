@@ -93,7 +93,24 @@ That fetches what it needs, builds Kribbage and installs it as a package. It
 then appears in your app launcher under Games. To update, run `git pull` and
 `makepkg -si` again; to remove it, `sudo pacman -Rs kribbage-git`.
 
-On other systems, build it with CMake. It needs Qt 6.6 or later (with Qt Quick
+### In a browser
+
+`web/` holds the same game for a web page: the same rules, trail, pegs, cards
+and sounds, on a computer, tablet or phone. It needs node:
+
+```bash
+cd web
+npm install
+npm run serve
+```
+
+Then open http://localhost:8173. `npm run build` leaves the finished page in
+`web/dist`, plain files that any web server can hand out from any folder. The
+game in progress and the record stay in the visitor's own browser.
+
+### On other systems
+
+Build it with CMake. It needs Qt 6.6 or later (with Qt Quick
 3D and Qt SVG, and Qt Multimedia for sound) and KDE Frameworks 6 (Kirigami, KI18n,
 KConfig, KCoreAddons, KDBusAddons, KWindowSystem and qqc2-desktop-style).
 
@@ -156,6 +173,10 @@ same files run in the app and under node.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.
+- `web/` – the browser version. `src/woods.mjs` draws `board/` with three.js,
+  as `qml/scene/` does with Qt; `src/table.mjs` and `src/controller.mjs` run
+  the game, as `GameView.qml` and `GameController.qml` do; `src/main.jsx` is
+  the page. A change to how the game plays or looks belongs in both.
 - `packaging/` – desktop entry, AppStream metainfo, Flatpak manifest, and the
   Arch package in `arch/`.
 - `design/` – where the look began: `trail-prototype.html`, a playable sketch
@@ -174,6 +195,8 @@ same files run in the app and under node.
     xvfb-run -a python3 tools/scenerun.py tools/ScenePreview.qml trail.png 8000 --place=autumn
     xvfb-run -a python3 tools/scenerun.py tools/AppPreview.qml app.png 6000
     xvfb-run -a python3 tools/scenerun.py tools/AppDrive.qml drive.png 0 --fast --length=3
+    # The browser version: a whole game played by tapping (needs Playwright):
+    cd web && npm run build && node check.mjs 390x844
 
 Qt's JavaScript engine has no object spread (`{ ...x }`); use
 `Object.assign` in `engine/`.
