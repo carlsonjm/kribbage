@@ -8,6 +8,7 @@ import * as Trail from '../../board/trail.mjs';
 import * as Scene from '../../board/scene.mjs';
 import * as Ground from '../../board/ground.mjs';
 import * as Pegs from '../../board/pegs.mjs';
+import * as Camera from '../../board/camera.mjs';
 import * as End from '../../board/finish.mjs';
 import { STRIDE } from '../../board/meshes.mjs';
 
@@ -19,7 +20,7 @@ import { STRIDE } from '../../board/meshes.mjs';
 // under way, and nothing is drawn without a reason: a frame costs battery.
 
 const RAD = Math.PI / 180;
-const PITCH = 50, FOV = 36;
+const { PITCH, FOV } = Camera;
 const LIFE_EVERY = 33;                 // the fire and the animals, between moves
 const LIFE_LASTS = 60000;              // and they rest too when nobody has touched the page for so long
 
@@ -465,7 +466,8 @@ export class Woods {
 
   // ---- The camera.
   // The point it looks at, short of the board's near edge on a tall screen.
-  get middle() { return Math.min(this.camY + this.ahead, this.tall ? Trail.WORLD.h - 270 : 1e9); }
+  get middle() { return this.middleAt(this.camY); }
+  middleAt(y) { return Math.min(y + this.ahead, this.tall ? Trail.WORLD.h - 270 : 1e9); }
   aim() {
     const r = this.base * (1 + this.lift * 1.7), z = this.middle;
     this.camera.position.set(this.camX, Math.sin(PITCH * RAD) * r, z + Math.cos(PITCH * RAD) * r);
@@ -482,10 +484,13 @@ export class Woods {
     const p = new Vector3(x, Trail.heightAt(this.place, x, y) + up, y).project(this.camera);
     return { x: (p.x + 1) / 2 * this.width, y: (1 - p.y) / 2 * this.height };
   }
-  inView(pt) {
-    const p = this.project(pt.x, pt.y, 30), nx = p.x / this.width * 2 - 1, ny = 1 - p.y / this.height * 2;
-    return Math.abs(nx) < 0.8 && ny > (this.tall ? 0.08 : -0.1) && ny < (this.tall ? 0.62 : 0.85);
+  // Whether a peg at `pt` is in plain sight with the camera resting at `at`,
+  // or as it is now. `covers` lists the panels over the trail.
+  sees(at, pt, covers) {
+    const x = at ? at.x : this.camX, z = this.middleAt(at ? at.y : this.camY);
+    return Camera.clear({ x, z, r: this.base, width: this.width, height: this.height }, pt, Trail.heightAt(this.place, pt.x, pt.y), covers);
   }
+  framesFor(path, back, covers) { return Camera.frames(path, back, (at, pt) => this.sees(at, pt, covers)); }
   rest(pt) {
     this.flight = null;
     this.camX = pt.x; this.camY = pt.y; this.lift = 0;
@@ -493,14 +498,13 @@ export class Woods {
     this.shadows = true;
     this.wake();
   }
-  // Flies to a point of the board unless it is already in view (or `force`).
-  // Settles with whether it moved.
-  lookAt(pt, force) {
+  // Flies to a point of the board, and settles when it is there.
+  lookAt(pt) {
     return new Promise((done) => {
-      if (!force && this.inView(pt)) return done(false);
-      if (this.still) { this.rest(pt); return done(true); }
-      if (this.flight) this.flight.done(false);
       const dist = Math.hypot(pt.x - this.camX, pt.y - this.camY);
+      if (!this.flight && dist < 4) return done(false);
+      if (this.flight) this.flight.done(false);
+      if (this.still) { this.rest(pt); return done(true); }
       this.flight = { fromX: this.camX, fromY: this.camY, toX: pt.x, toY: pt.y, peak: Math.min(0.55, dist / 2200),
                       duration: Math.max(800, Math.min(1900, 600 + dist * 0.9)), t0: this.now, done };
       this.lifeSeen = [true, true, true];
@@ -582,6 +586,7 @@ export class NoWoods {
   project() { return null; }
   rest() { this.wake(); }
   lookAt() { return Promise.resolve(false); }
+  framesFor() { return []; }
   setPegs(player, front, back) { this.fronts[player] = front; this.backs[player] = back; this.wake(); }
   stepBack(player, hole) { this.backs[player] = hole; }
 }

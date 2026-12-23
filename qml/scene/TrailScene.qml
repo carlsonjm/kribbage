@@ -5,6 +5,7 @@ import co.goodinput.Kribbage.Mesh
 import "../../board/trail.mjs" as Trail
 import "../../board/scene.mjs" as Scene
 import "../../board/ground.mjs" as Ground
+import "../../board/camera.mjs" as Camera
 
 // The trail in 3D: rolling ground with the trail painted on it, trees,
 // signs, a little life, and the four pegs. The camera rests on a point of
@@ -25,7 +26,7 @@ View3D {
     property real camY: 0
     property real lift: 0
     readonly property real ahead: 150
-    readonly property real pitch: 50
+    readonly property real pitch: Camera.PITCH
     readonly property real baseR: {
         const hfov = 2 * Math.atan(Math.tan(camera.fieldOfView * Math.PI / 360) * width / Math.max(1, height));
         return Math.max(700, Math.min(2000, 520 / Math.tan(hfov / 2)));
@@ -103,7 +104,7 @@ View3D {
 
     PerspectiveCamera {
         id: camera
-        fieldOfView: 36
+        fieldOfView: Camera.FOV
         clipNear: 10
         clipFar: 9000
         readonly property real tz: view.camY + view.ahead
@@ -334,20 +335,22 @@ View3D {
     function project(x, y, up) {
         return mapFrom3DScene(Qt.vector3d(x, Trail.heightAt(place, x, y) + (up || 0), y));
     }
-    function inView(pt) {
-        const p = project(pt.x, pt.y, 30);
-        const nx = p.x / width * 2 - 1, ny = 1 - p.y / height * 2;
-        return Math.abs(nx) < 0.8 && ny > -0.1 && ny < 0.85;
+    // Where to look for a peg to go along a path of points (board/camera.mjs).
+    // `covers` lists the panels over the trail, in this item's own points.
+    function framesFor(path, back, covers) {
+        return Camera.frames(path, back, function (at, pt) {
+            return Camera.clear({ x: at ? at.x : camX, z: (at ? at.y : camY) + ahead, r: baseR, width: width, height: height },
+                                pt, Trail.heightAt(place, pt.x, pt.y), covers);
+        });
     }
     function rest(pt) {
         flight.stop();
         camX = pt.x; camY = pt.y; lift = 0;
     }
-    // Flies to a point of the board unless it is already in view (or
-    // `force`). Calls `done(moved)` when it settles.
-    function lookAt(pt, force, done) {
-        if (!force && inView(pt)) { if (done) done(false); return; }
+    // Flies to a point of the board. Calls `done(moved)` when it settles.
+    function lookAt(pt, done) {
         const dist = Math.hypot(pt.x - camX, pt.y - camY);
+        if (!flight.running && dist < 4) { if (done) done(false); return; }
         if (reducedMotion) { rest(pt); if (done) done(true); return; }
         flight.finish(false);
         flight.fromX = camX; flight.fromY = camY; flight.toX = pt.x; flight.toY = pt.y;

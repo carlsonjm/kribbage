@@ -215,8 +215,14 @@ Rectangle {
             for (let i = 0; i < due.length; i++) due[i].resolve();
         }
     }
-    function fly(point, force) {
-        return new Promise(function (resolve) { scene.lookAt(point, force, resolve); });
+    function fly(point) {
+        return new Promise(function (resolve) { scene.lookAt(point, resolve); });
+    }
+    // The panels over the trail just now, for the camera to keep clear of.
+    function covers() {
+        return [scores, theirsRow, mapPanel, promptPanel, table, receiptPanel, guidePanel].filter(function (p) { return p.visible; }).map(function (p) {
+            return { x: (stage.x + p.x) * zoom, y: (stage.y + p.y) * zoom, width: p.width * zoom, height: p.height * zoom };
+        });
     }
 
     // ---- Events, one at a time. Each handler is a generator: it yields a
@@ -323,15 +329,18 @@ Rectangle {
         }
     }
 
-    // Scoring: the back peg leapfrogs the front one, hole by hole, and the
-    // camera follows when the move runs out of view.
+    // Scoring: the back peg leapfrogs the front one, hole by hole. The camera
+    // gets there first, or travels along when the move is too long for that.
     function* peg(player, n, reason) {
         if (n <= 0) return;
         const front = scene.fronts[player], back = scene.backs[player];
-        yield fly(Trail.holeAt(player, front), false);
         const target = Math.min(121, front + n);
+        const path = [];
+        for (let k = front; k <= target; k++) path.push(Trail.holeAt(player, k));
+        const looks = scene.framesFor(path, Trail.holeAt(player, back), covers());
+        if (looks[0]) yield fly(looks[0]);
         if (reason) say((player === 0 ? "You: " : "Computer: ") + reason);
-        const follow = fly(Trail.holeAt(player, target), false);
+        const follow = looks[1] ? fly(looks[1]) : null;
         const step = reducedMotion ? 0 : Math.max(55, Math.min(230, 1500 / (target - back)));
         for (let k = Math.max(back, 0) + 1; k <= target; k++) {
             if (k <= front && k !== target) continue;
@@ -737,6 +746,7 @@ Rectangle {
 
         // ---- The computer's hand, face down, top right.
         Row {
+            id: theirsRow
             anchors.right: parent.right
             anchors.rightMargin: 12
             y: 12
@@ -768,7 +778,7 @@ Rectangle {
                 height: implicitHeight
                 scene: scene
                 fronts: scene.fronts
-                onLook: (point) => scene.lookAt(point, true)
+                onLook: (point) => scene.lookAt(point)
             }
         }
 

@@ -244,12 +244,12 @@ function Map({ t }) {
     t.woods.frames.add(move);
     return () => t.woods.frames.delete(move);
   }, []);
-  const look = (side) => t.woods.lookAt(Trail.holeAt(side, t.woods.fronts[side]), true);
+  const look = (side) => t.woods.lookAt(Trail.holeAt(side, t.woods.fronts[side]));
   const tap = (e) => {
     const b = svg.current.getBoundingClientRect(), x = (e.clientX - b.x) / b.width * BOX.w + BOX.x, y = (e.clientY - b.y) / b.height * BOX.h + BOX.y;
     for (const side of [0, 1]) { const at = Trail.holeAt(side, t.woods.fronts[side]); if (Math.hypot(at.x - x, at.y - y) < 160) return look(side); }
     const near = Trail.nearestOnTrail(x, y);
-    if (near.distance < 260) t.woods.lookAt(near, true);
+    if (near.distance < 260) t.woods.lookAt(near);
   };
   return (
     <section class="glass map">

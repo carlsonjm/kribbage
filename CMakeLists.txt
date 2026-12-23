@@ -76,6 +76,7 @@ qt_add_qml_module(kribbage
         engine/record.mjs
         engine/save.mjs
         board/trail.mjs
+        board/camera.mjs
         board/meshes.mjs
         board/scene.mjs
         board/pegs.mjs

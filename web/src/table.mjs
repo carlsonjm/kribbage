@@ -212,14 +212,25 @@ export class Table {
              'his heels': 'two for his heels' }[e.reason] || pegged(e.lines);
   }
 
-  // Scoring: the back peg leapfrogs the front one, hole by hole, and the
-  // camera follows when the move runs out of view.
+  // The panels over the trail just now, for the camera to keep clear of.
+  get covers() {
+    return [...document.querySelectorAll('.scores, .theirs, .receipt, .tip, .map, .table, .prompt, .actions, .hand .card')].map((el) => {
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, width: b.width, height: b.height };
+    });
+  }
+
+  // Scoring: the back peg leapfrogs the front one, hole by hole. The camera
+  // gets there first, or travels along when the move is too long for that.
   * peg(player, n, reason) {
     if (n <= 0) return;
     const w = this.woods, front = w.fronts[player], back = w.backs[player], target = Math.min(121, front + n);
-    yield w.lookAt(Trail.holeAt(player, front), false);
+    const path = [];
+    for (let k = front; k <= target; k++) path.push(Trail.holeAt(player, k));
+    const looks = w.framesFor(path, Trail.holeAt(player, back), this.covers);
+    if (looks[0]) yield w.lookAt(looks[0]);
     if (reason) this.say((player === YOU ? 'You: ' : 'Computer: ') + reason);
-    const follow = w.lookAt(Trail.holeAt(player, target), false);
+    const follow = looks[1] ? w.lookAt(looks[1]) : null;
     const step = this.still ? 0 : Math.max(55, Math.min(230, 1500 / (target - back)));
     for (let k = Math.max(back, 0) + 1; k <= target; k++) {
       if (k <= front && k !== target) continue;

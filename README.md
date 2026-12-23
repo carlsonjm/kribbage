@@ -154,6 +154,7 @@ same files run in the app and under node.
     wildlife built from them
   - `pegs.mjs` – the peg sets, front and back, for both players
   - `finish.mjs` – what waits at the end of the trail for each set
+  - `camera.mjs` – where the camera stands, so every move is in plain sight
   - `ground.mjs` – paints the ground and the trail
 - `qml/GameController.qml` – joins the screens to the rules and paces the
   computer's moves. Draws nothing. Waits while the screen animates (`hold`).

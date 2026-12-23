@@ -5,6 +5,7 @@ import * as M from '../board/meshes.mjs';
 import * as S from '../board/scene.mjs';
 import * as P from '../board/pegs.mjs';
 import * as F from '../board/finish.mjs';
+import * as C from '../board/camera.mjs';
 import * as G from '../board/ground.mjs';
 
 test('holes run forward along the trail, the two lanes apart', () => {
@@ -103,6 +104,34 @@ test('nothing stands on the finish piece or in front of it', () => {
     assert.ok(!T.inWater(f.x + 60, f.y));
     for (const stand of T.plantings(place)) for (const s of stand.spots) {
       assert.ok(Math.hypot(s[0] - f.x, s[1] - f.y) > 60, place + ' ' + stand.kind);
+    }
+  }
+});
+
+test('the camera finds every move a place in plain sight', () => {
+  // Pictures from a phone to a large screen, with panels about where they lie.
+  const pictures = [
+    { width: 1440, height: 820, r: 700, ahead: 150, covers: [[12, 72, 190, 112], [1108, 72, 320, 250], [505, 430, 430, 190]] },
+    { width: 1200, height: 508, r: 700, ahead: 150, covers: [[12, 72, 180, 112], [868, 72, 320, 170], [12, 380, 400, 110]] },
+    { width: 844, height: 390, r: 740, ahead: 150, covers: [[12, 50, 150, 86], [542, 50, 290, 240], [12, 280, 340, 100]] },
+    { width: 390, height: 844, r: 1350, ahead: 285, covers: [[8, 56, 374, 42], [262, 108, 116, 38], [8, 470, 374, 370]] }
+  ];
+  for (const p of pictures) for (const place of T.PLACE_NAMES) for (const player of [0, 1]) {
+    const covers = p.covers.map((c) => ({ x: c[0], y: c[1], width: c[2], height: c[3] }));
+    const z = (y) => p.height > p.width ? Math.min(y + p.ahead, T.WORLD.h - 270) : y + p.ahead;
+    const sees = (at, pt) => C.clear({ x: at.x, z: z(at.y), r: p.r, width: p.width, height: p.height }, pt, T.heightAt(place, pt.x, pt.y), covers);
+    let now = T.holeAt(0, 2);
+    for (let front = 0; front < 121; front++) for (const n of [1, 2, 5, 8, 14, 29]) {
+      const from = T.holeAt(player, front), to = T.holeAt(player, Math.min(121, front + n));
+      const path = [];
+      for (let k = front; k <= Math.min(121, front + n); k++) path.push(T.holeAt(player, k));
+      const looks = C.frames(path, T.holeAt(player, Math.max(0, front - 6)), (at, pt) => sees(at || now, pt));
+      const start = looks[0] || now, end = looks[looks.length - 1] || now;
+      const where = p.width + 'x' + p.height + ' ' + place + ' ' + front + '+' + n;
+      assert.ok(sees(start, from), 'sets off in sight, ' + where);
+      assert.ok(sees(end, to), 'lands in sight, ' + where);
+      if (looks.length < 2) assert.ok(path.every((pt) => sees(end, pt)), 'in sight all the way, ' + where);
+      now = end;
     }
   }
 });
