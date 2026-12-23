@@ -337,8 +337,8 @@ View3D {
     }
     // Where to look for a peg to go along a path of points (board/camera.mjs).
     // `covers` lists the panels over the trail, in this item's own points.
-    function framesFor(path, back, covers) {
-        return Camera.frames(path, back, function (at, pt) {
+    function framesFor(path, back, rival, covers) {
+        return Camera.frames(path, back, rival, function (at, pt) {
             return Camera.clear({ x: at ? at.x : camX, z: (at ? at.y : camY) + ahead, r: baseR, width: width, height: height },
                                 pt, Trail.heightAt(place, pt.x, pt.y), covers);
         });

@@ -227,7 +227,7 @@ export class Table {
     const w = this.woods, front = w.fronts[player], back = w.backs[player], target = Math.min(121, front + n);
     const path = [];
     for (let k = front; k <= target; k++) path.push(Trail.holeAt(player, k));
-    const looks = w.framesFor(path, Trail.holeAt(player, back), this.covers);
+    const looks = w.framesFor(path, Trail.holeAt(player, back), Trail.holeAt(1 - player, w.fronts[1 - player]), this.covers);
     if (looks[0]) yield w.lookAt(looks[0]);
     if (reason) this.say((player === YOU ? 'You: ' : 'Computer: ') + reason);
     const follow = looks[1] ? w.lookAt(looks[1]) : null;

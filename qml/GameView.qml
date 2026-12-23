@@ -337,7 +337,8 @@ Rectangle {
         const target = Math.min(121, front + n);
         const path = [];
         for (let k = front; k <= target; k++) path.push(Trail.holeAt(player, k));
-        const looks = scene.framesFor(path, Trail.holeAt(player, back), covers());
+        const looks = scene.framesFor(path, Trail.holeAt(player, back),
+                                      Trail.holeAt(1 - player, scene.fronts[1 - player]), covers());
         if (looks[0]) yield fly(looks[0]);
         if (reason) say((player === 0 ? "You: " : "Computer: ") + reason);
         const follow = looks[1] ? fly(looks[1]) : null;

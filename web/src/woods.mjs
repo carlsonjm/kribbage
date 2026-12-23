@@ -490,7 +490,7 @@ export class Woods {
     const x = at ? at.x : this.camX, z = this.middleAt(at ? at.y : this.camY);
     return Camera.clear({ x, z, r: this.base, width: this.width, height: this.height }, pt, Trail.heightAt(this.place, pt.x, pt.y), covers);
   }
-  framesFor(path, back, covers) { return Camera.frames(path, back, (at, pt) => this.sees(at, pt, covers)); }
+  framesFor(path, back, rival, covers) { return Camera.frames(path, back, rival, (at, pt) => this.sees(at, pt, covers)); }
   rest(pt) {
     this.flight = null;
     this.camX = pt.x; this.camY = pt.y; this.lift = 0;

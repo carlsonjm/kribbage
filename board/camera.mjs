@@ -33,16 +33,24 @@ export function clear(view, pt, up, covers) {
 // when all of it can be seen already; one when a single picture holds the
 // whole move, which the camera reaches before the peg sets off; two when it
 // is too long for that, and the camera travels with the peg.
-// `sees(at, pt)` says whether `pt` is clear with the camera resting at `at`,
-// or as it is now when `at` is null. `back`, where the peg leaps in from, is
-// taken into the picture as well when the camera moves and there is room.
-export function frames(path, back, sees) {
+//
+// `rival` is the other player's front peg, which stays in the picture whenever
+// one picture can hold both; `back` is where the peg leaps in from, shown when
+// there is room for that too. `sees(at, pt)` says whether `pt` is clear with
+// the camera resting at `at`, or as it is now when `at` is null.
+export function frames(path, back, rival, sees) {
   const from = path[0], to = path[path.length - 1];
   const whole = function (at) { return path.every(function (pt) { return sees(at, pt); }); };
-  if (whole(null)) return [];
-  const between = function (a) { return { x: (a.x + to.x) / 2, y: (a.y + to.y) / 2 }; };
-  const one = [to, between(from), between(back)].filter(whole);
-  const both = one.filter(function (at) { return sees(at, back); });
-  if (one.length) return [both[0] || one[0]];
+  const middle = function (pts) {
+    const xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
+    return { x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2 };
+  };
+  const fits = whole(null);
+  if (fits && sees(null, rival)) return [];
+  const one = [to, middle(path), middle([to, rival]), middle(path.concat([rival])), middle(path.concat([back])), middle(path.concat([rival, back]))].filter(whole);
+  const both = one.filter(function (at) { return sees(at, rival); });
+  if (fits && !both.length) return [];
+  const best = both.length ? both : one;
+  if (best.length) return [best.filter(function (at) { return sees(at, back); })[0] || best[0]];
   return sees(null, from) ? [null, to] : [from, to];
 }

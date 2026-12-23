@@ -123,9 +123,10 @@ test('the camera finds every move a place in plain sight', () => {
     let now = T.holeAt(0, 2);
     for (let front = 0; front < 121; front++) for (const n of [1, 2, 5, 8, 14, 29]) {
       const from = T.holeAt(player, front), to = T.holeAt(player, Math.min(121, front + n));
+      const rival = T.holeAt(1 - player, Math.max(0, Math.min(121, front + n - 9)));
       const path = [];
       for (let k = front; k <= Math.min(121, front + n); k++) path.push(T.holeAt(player, k));
-      const looks = C.frames(path, T.holeAt(player, Math.max(0, front - 6)), (at, pt) => sees(at || now, pt));
+      const looks = C.frames(path, T.holeAt(player, Math.max(0, front - 6)), rival, (at, pt) => sees(at || now, pt));
       const start = looks[0] || now, end = looks[looks.length - 1] || now;
       const where = p.width + 'x' + p.height + ' ' + place + ' ' + front + '+' + n;
       assert.ok(sees(start, from), 'sets off in sight, ' + where);
