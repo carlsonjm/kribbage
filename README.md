@@ -18,6 +18,8 @@ Standard Cribbage rules, played offline. Free and open source.
 - **Advice on the crib, if you want it.** Ask for a hint while you choose, and
   after the count see how your two cards compared with the best two. Switch it
   off in the menu.
+- **Sounds of its own.** Cards, wooden pegs, a knock for go, and wind and
+  birdsong if you turn the woods on. Or none at all.
 - **Your game waits for you.** Close the window mid-hand and Kribbage opens
   on the same cards, pegs and count.
 - **A record worth keeping.** Wins and losses against each opponent, your best
@@ -36,7 +38,7 @@ Standard Cribbage rules, played offline. Free and open source.
 | To | Do |
 | --- | --- |
 | Pick a card | Tap or click it (or Tab to it, then Enter or Space) |
-| Start over, or change strength, match length, trail or pegs | Menu |
+| Start over, or change strength, match length, trail, pegs or sound | Menu |
 | Look along the trail | Tap a spot on the small map in the corner |
 | Close the menu | Esc |
 
@@ -60,7 +62,7 @@ Kribbage isn't packaged yet; it builds from source. On Arch Linux or
 CachyOS, in Konsole:
 
 ```bash
-sudo pacman -S --needed base-devel cmake extra-cmake-modules qt6-declarative qt6-quick3d kirigami ki18n kcoreaddons
+sudo pacman -S --needed base-devel cmake extra-cmake-modules qt6-declarative qt6-quick3d qt6-multimedia kirigami ki18n kcoreaddons
 git clone https://github.com/carlsonjm/kribbage.git
 cd kribbage
 cmake -B build -DCMAKE_INSTALL_PREFIX=/usr
@@ -108,6 +110,8 @@ same files run in the app and under node.
   computer's moves. Draws nothing. Waits while the screen animates (`hold`).
 - `qml/GameView.qml` – the game screen: plays each event in turn with its
   animation, and lays the panels over the trail.
+- `qml/Sounds.qml` – plays `sounds/`, which `tools/sounds.py` makes. Loaded
+  only while sound is on; without Qt Multimedia the game is simply silent.
 - `qml/scene/` – the 3D trail (`TrailScene`), pegs (`PegUnit`), and the
   campfire, critter and birds (`Ambient`).
 - `qml/table/` – cards, buttons, panels, the menu and the corner map.

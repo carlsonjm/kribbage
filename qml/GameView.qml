@@ -47,6 +47,7 @@ Rectangle {
         property string pegStyle: "brass"
         property bool fateOn: true
         property bool advice: true
+        property string sound: "table"     // off, table, woods
         property int length: 1
         property string level: "steady"
     }
@@ -67,6 +68,23 @@ Rectangle {
             memory.table = controller.save();
             memory.record = JSON.stringify(controller.record);
         }
+    }
+
+    // ---- Sound. Not there when it is off, or Qt Multimedia is missing.
+    signal sounded(string name)
+    Loader {
+        id: speaker
+        active: saved.sound !== "off"
+        source: "Sounds.qml"
+        onLoaded: {
+            item.woods = Qt.binding(function () { return saved.sound === "woods"; });
+            item.place = Qt.binding(function () { return saved.place; });
+        }
+    }
+    function sound(name) {
+        if (!speaker.item) return;
+        speaker.item.play(name);
+        sounded(name);
     }
 
     // ---- What the screen shows, which runs behind the rules while events play.
@@ -165,6 +183,7 @@ Rectangle {
         generation++;
         queue = [];
         waits = [];
+        if (speaker.item) speaker.item.hush();
         running = false;
         controller.hold = false;
     }
@@ -186,25 +205,31 @@ Rectangle {
                 dealing = true;
                 dealer.dealerSeat = e.dealer;
                 dealer.t0 = scene.now;
+                sound("deal");
                 yield wait(dealer.duration);
                 dealing = false;
             }
             yield wait(200);
+        } else if (e.type === "discard") {
+            sound("card");
         } else if (e.type === "cut") {
             if (!controller.fateReady) {
                 say(e.player === 0 ? "You cut the deck" : "The computer cuts the deck");
             }
         } else if (e.type === "starter") {
             fatedStarter = controller.fatedStarter;
+            sound(fatedStarter ? "fate" : "turn");
             say((fatedStarter ? "Fate: the cut falls on the " : "Starter: ") + rankLabels[e.card.rank] + " of " + suitNames[e.card.suit]);
             yield wait(fatedStarter ? 1300 : 700);
         } else if (e.type === "play") {
             const p = pileView.slice();
             p.push({ card: e.card, player: e.player });
             pileView = p;
+            sound("card");
             yield wait(260);
         } else if (e.type === "go") {
             say(e.player === 0 ? "You say go" : "Computer says go");
+            sound("go");
             yield wait(800);
         } else if (e.type === "reset") {
             yield wait(900);
@@ -213,9 +238,12 @@ Rectangle {
             const s = controller.game.show;
             hilite = -1;
             receipt = { step: e.step, player: e.player, cards: s.cards.slice(), lines: s.lines, total: e.total };
+            sound(e.total >= 12 ? "good" : "turn");
             yield wait(600);
         } else if (e.type === "score") {
             yield* peg(e.player, e.points, why(e));
+        } else if (e.type === "over") {
+            sound(e.winner === 0 ? "won" : "lost");
         }
     }
 
@@ -232,8 +260,10 @@ Rectangle {
         for (let k = Math.max(back, 0) + 1; k <= target; k++) {
             if (k <= front && k !== target) continue;
             scene.stepBack(player, k);
+            if (step && k < target) sound("peg");
             if (step) yield wait(step);
         }
+        sound("home");
         yield follow;
         scene.setPegs(player, target, front);
         gains.add(player, target, n);
@@ -253,6 +283,7 @@ Rectangle {
             else if (p.length < 2) p.push(c);
             else { p.shift(); p.push(c); }
             picked = p;
+            sound("pick");
         } else if (phase === "play" && controller.yourTurn) {
             controller.play(c);
         }
@@ -261,7 +292,7 @@ Rectangle {
     function takeHint() {
         if (!canHint) return;
         hinted = controller.hint();
-        if (hinted) picked = hinted.toss.slice();
+        if (hinted) { picked = hinted.toss.slice(); sound("pick"); }
     }
     readonly property bool hintHeld: !!hinted && picked.length === 2
         && picked.every(function (c) { return hinted.toss.some(function (t) { return same(t, c); }); })
@@ -1046,6 +1077,8 @@ Rectangle {
             onPlaceChosen: (place) => saved.place = place
             onPegChosen: (style) => saved.pegStyle = style
             advice: saved.advice
+            sound: saved.sound
+            onSoundChosen: (sound) => saved.sound = sound
             onAdviceToggled: (on) => saved.advice = on
             onFateToggled: (on) => { saved.fateOn = on; controller.setFateOn(on); }
         }

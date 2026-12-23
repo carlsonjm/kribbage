@@ -31,6 +31,10 @@ qt_add_qml_module(kribbage_mesh
 target_link_libraries(kribbage_mesh PRIVATE Qt6::Quick3D)
 target_include_directories(kribbage_mesh PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
+# Made by tools/sounds.py. Played through Qt Multimedia where it is
+# installed; the game is silent, and otherwise the same, where it is not.
+file(GLOB KRIBBAGE_SOUNDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS sounds/*.wav)
+
 # The rules engine is plain JavaScript shared with the node tests in test/.
 qt_add_qml_module(kribbage
     URI co.goodinput.Kribbage
@@ -39,6 +43,7 @@ qt_add_qml_module(kribbage
         qml/Main.qml
         qml/GameView.qml
         qml/GameController.qml
+        qml/Sounds.qml
         qml/table/Style.qml
         qml/table/Panel.qml
         qml/table/Card.qml
@@ -62,6 +67,8 @@ qt_add_qml_module(kribbage
         qml/scene/TrailScene.qml
         qml/scene/PegUnit.qml
         qml/scene/Ambient.qml
+    RESOURCES
+        ${KRIBBAGE_SOUNDS}
 )
 
 target_link_libraries(kribbage PRIVATE

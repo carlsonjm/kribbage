@@ -21,6 +21,8 @@ Rectangle {
     signal fateToggled(bool on)
     property bool advice: true
     signal adviceToggled(bool on)
+    property string sound: "table"
+    signal soundChosen(string sound)
     signal closed()
 
     color: Qt.rgba(20 / 255, 20 / 255, 20 / 255, 0.92)
@@ -203,6 +205,20 @@ Rectangle {
                         text: Scene.PEG_NAMES[modelData]
                         pressedOn: menu.pegStyle === modelData
                         onClicked: menu.pegChosen(modelData)
+                    }
+                }
+            }
+            Heading { text: "Sound" }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [["off", "Off"], ["table", "Cards and pegs"], ["woods", "Cards, pegs and woods"]]
+                    Option {
+                        required property var modelData
+                        text: modelData[1]
+                        pressedOn: menu.sound === modelData[0]
+                        onClicked: menu.soundChosen(modelData[0])
                     }
                 }
             }
