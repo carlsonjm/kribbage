@@ -18,10 +18,11 @@ test('the computer never sees your hand or the deck', () => {
         const p = g.turn;
         if (p === 1 && !mustSayGo(g, 1)) {
           // A copy where everything the computer cannot see is reshuffled.
-          const seen = g.hands[1].concat(g.starter, ...g.pastPiles, g.pile);
+          const seen = g.hands[1].concat(g.thrown[1], g.starter, ...g.pastPiles, g.pile);
           const hidden = shuffle(without(newDeck(), seen), rng(seed * 31 + turns));
           const other = Object.assign({}, g, {
             hands: [hidden.slice(0, g.hands[0].length), g.hands[1]],
+            kept: [null, g.kept[1]], thrown: [null, g.thrown[1]], crib: null,
             deck: hidden.slice(g.hands[0].length)
           });
           const a = choosePlay(g, 1, level, rng(seed + turns));

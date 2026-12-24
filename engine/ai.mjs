@@ -3,7 +3,8 @@
 //            whatever comes to hand
 //   steady - a decent club player who weighs every possible starter but
 //            now and then keeps or lays the second-best card
-//   sharp  - never slips, and also weighs what the crib is worth
+//   sharp  - never slips, weighs what the crib is worth (advice.mjs), and
+//            plays each card out in its head before laying it (pegging.mjs)
 // Easy and Steady make human mistakes on purpose, at the rates below, so
 // their hands and pegging land where real players' do.
 // It sees only what a person in its seat would: its own hand, the starter,
@@ -12,6 +13,8 @@
 import { newDeck, value, without } from './cards.mjs';
 import { handTotal, scorePlay, pileCount } from './score.mjs';
 import { playable } from './game.mjs';
+import { rankThrows } from './advice.mjs';
+import { rankPlays } from './pegging.mjs';
 
 export const LEVELS = ['easy', 'steady', 'sharp'];
 
@@ -31,23 +34,8 @@ function pairs(list) {
   return out;
 }
 
-// What two cards are likely to bring a crib, from the cards alone. Fives,
-// pairs, fifteens and near-runs make a crib; wide gaps kill it.
-function cribLean(a, b) {
-  let lean = 4.2;
-  if (a.rank === b.rank) lean += 2.3;
-  if (value(a) + value(b) === 15) lean += 1.8;
-  if (a.rank === 5) lean += 1.2;
-  if (b.rank === 5) lean += 1.2;
-  const gap = Math.abs(a.rank - b.rank);
-  if (gap === 1) lean += 0.8;
-  else if (gap === 2) lean += 0.4;
-  else if (gap > 4 && a.rank !== b.rank) lean -= 0.5;
-  if (a.rank === 11 || b.rank === 11) lean += 0.25;
-  return lean;
-}
-
 export function chooseDiscard(hand, isDealer, level = 'steady', random = Math.random) {
+  if (level === 'sharp') return rankThrows(hand, isDealer)[0].toss;
   const unseen = without(newDeck(), hand);
   let best = null;
   const options = [];
@@ -60,7 +48,6 @@ export function chooseDiscard(hand, isDealer, level = 'steady', random = Math.ra
       let sum = 0;
       for (const s of unseen) sum += handTotal(keep, s);
       worth = sum / unseen.length;
-      if (level === 'sharp') worth += (isDealer ? 1 : -1) * cribLean(toss[0], toss[1]);
     }
     options.push({ toss, worth });
     if (!best || worth > best.worth) best = { toss, worth };
@@ -79,6 +66,8 @@ export function chooseDiscard(hand, isDealer, level = 'steady', random = Math.ra
 export function choosePlay(state, player, level = 'steady', random = Math.random) {
   const legal = playable(state, player);
   if (!legal.length) return null;
+  if (legal.length === 1) return legal[0];
+  if (level === 'sharp') return rankPlays(state, player, legal, random)[0].card;
   if (random() < (SLIPS[level] || SLIPS.steady).play) return legal[Math.floor(random() * legal.length)];
 
   const hand = state.hands[player];
@@ -97,17 +86,6 @@ export function choosePlay(state, player, level = 'steady', random = Math.random
       }
       // Save low cards for squeezing in near 31.
       worth += value(c) * 0.05;
-      if (level === 'sharp') {
-        // Holding a card that answers theirs: lay the one that sets up a
-        // pair royal or a fifteen from what is still in hand.
-        const rest = without(hand, [c]);
-        if (rest.some((r) => r.rank === c.rank) && now + 2 * value(c) <= 31) worth += 0.6;
-        if (rest.some((r) => now + value(r) === 31)) worth += 0.3;
-        // Within one rank of the last card invites a run.
-        const last = state.pile[state.pile.length - 1];
-        if (last && Math.abs(last.rank - c.rank) === 1) worth -= 0.4;
-        if (last && Math.abs(last.rank - c.rank) === 2) worth -= 0.3;
-      }
     }
     if (!best || worth > best.worth) best = { card: c, worth };
   }

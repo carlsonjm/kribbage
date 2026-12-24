@@ -3,7 +3,7 @@
 // ground in each. Plain JavaScript with no dependencies, shared by the 3D
 // scene (qml/TrailScene.qml), the corner map and the node tests.
 //
-// World units match the approved prototype (design/trail-prototype.html):
+// World units began in design/trail-prototype.html:
 // x runs east, y runs south on the map; in the 3D scene y becomes z and the
 // height of the ground is up.
 
@@ -86,6 +86,17 @@ export function sAt(k) {
   return START + (k - 1) * STEP + Math.floor((k - 1) / 5) * GAP;
 }
 
+// Where the piece at the finish stands (board/finish.mjs), and whether a spot
+// is one it needs to itself: nothing grows there or stands in front of it.
+export function finishSpot() {
+  const h = holeAt(0, 121);
+  return { x: h.x + 118, y: h.y - 8 };
+}
+function atFinish(x, y, low) {
+  const f = finishSpot();
+  return Math.abs(x - f.x) < (low ? 58 : 86) && y > f.y - (low ? 46 : 70) && y < f.y + (low ? 52 : 150);
+}
+
 // Skunk lines cross halfway between hole k and the next: [hole, stripes].
 export const SKUNK_LINES = [[90, 1], [60, 2]];
 export function skunkS(k) {
@@ -112,33 +123,42 @@ export function nearestOnTrail(x, y) {
 export const PLACE_NAMES = ['forest', 'autumn', 'winter'];
 export const PLACES = {
   forest: {
-    ground: '#25331f', specks: ['#2f4127', '#1b261a', '#3b4e2e', '#2a3522'], patches: ['rgba(72,100,56,0.35)', 'rgba(20,28,18,0.45)'],
-    path: '#6f5a42', pathEdge: '#43362a', pathGrain: 'rgba(170,140,100,0.25)', hole: '#120d09', rim: 'rgba(210,180,140,0.35)',
-    sky: '#a9b8a6', fog: '#7d8f7a', hemiSky: '#cfe0c8', hemiGround: '#2b3322', sun: '#ffe2b0', sunI: 1.5, hemiI: 0.55, hills: 26, exposure: 1.05,
-    trees: [{ kind: 'pine', n: 520, s: 1, colors: ['#1f4029', '#26502f', '#2f6138'] },
-            { kind: 'pine', n: 260, s: 0.7, colors: ['#24432a', '#2d5531', '#3a6a3a'] },
-            { kind: 'bush', n: 140, s: 1, colors: ['#3d6334'] },
-            { kind: 'rock', n: 50, s: 1, colors: ['#5f6159'] }]
+    ground: '#2b3f24', strokes: ['#38512a', '#22341d', '#405c2f', '#2f4827', '#4b6a35'], patches: ['rgba(112,142,62,0.34)', 'rgba(14,26,16,0.5)'],
+    path: '#7d654c', pathDark: '#463628', pathLight: '#a08663', hole: '#0d0805', holeWall: '#5a4128', rim: '#c2a076', shade: 'rgba(6,14,8,0.34)',
+    sky: '#9db7b4', fog: '#7fa09a', hemiSky: '#a9cfe0', sun: '#ffdca0', sunI: 2.5, hemiI: 0.6, hills: 30, exposure: 1.12, saturation: 1.04, contrast: 1.06,
+    grass: '#4c7a34', moss: '#4f7034', stone: '#7b7f80', bark: '#5b3d28',
+    trees: [{ kind: 'pine', n: 540, s: 1.08, colors: ['#1c4a2e', '#24583a'] },
+            { kind: 'pine', n: 280, s: 0.7, colors: ['#2f6a34', '#3b7a3a'] },
+            { kind: 'maple', n: 70, s: 0.85, colors: ['#3f7436', '#5a8a3c'] },
+            { kind: 'bush', n: 190, s: 1, colors: ['#33602f', '#477638'] },
+            { kind: 'rock', n: 70, s: 1, colors: ['#7b7f80'] },
+            { kind: 'log', n: 22, s: 1, colors: ['#5b3d28'] }]
   },
   autumn: {
-    ground: '#4a2c30', specks: ['#7a3326', '#9a4a22', '#5e2438', '#b07a2c', '#6b3a2a', '#83282c'], patches: ['rgba(140,60,40,0.3)', 'rgba(60,24,40,0.4)'],
-    path: '#8a7660', pathEdge: '#5a4636', pathGrain: 'rgba(214,190,150,0.22)', hole: '#1d1512', rim: 'rgba(235,215,185,0.3)',
-    sky: '#c4b2a2', fog: '#a3918a', hemiSky: '#ead8c6', hemiGround: '#3a2228', sun: '#ffd2a0', sunI: 1.3, hemiI: 0.5, hills: 20, water: true, exposure: 0.95, beach: '#5c4a3e', leaves: true,
-    trees: [{ kind: 'maple', n: 170, s: 1, colors: ['#b8402a', '#d0602c', '#9e2f2a'] },
-            { kind: 'maple', n: 150, s: 0.9, colors: ['#d9902a', '#e4b13a', '#c47a24'] },
-            { kind: 'maple', n: 90, s: 0.85, colors: ['#7a2a3e', '#93344a', '#6a2236'] },
-            { kind: 'birch', n: 80, s: 1, colors: ['#ecebe6', '#e2b23a'] },
-            { kind: 'pine', n: 120, s: 0.9, colors: ['#2a4330', '#33543b', '#3e6648'] },
-            { kind: 'bush', n: 120, s: 1, colors: ['#8e3a2a'] },
-            { kind: 'rock', n: 60, s: 1.2, colors: ['#77706a'] }]
+    ground: '#4e3228', strokes: ['#694030', '#3c2622', '#7a4c30', '#5a4430', '#6b5a34'], patches: ['rgba(108,98,48,0.42)', 'rgba(40,18,30,0.5)'],
+    path: '#9b846a', pathDark: '#54402f', pathLight: '#c0a684', hole: '#120b08', holeWall: '#63492f', rim: '#cfb18a', shade: 'rgba(24,8,12,0.34)',
+    sky: '#d9b796', fog: '#c09a86', hemiSky: '#b9c4e0', sun: '#ffc583', sunI: 2.3, hemiI: 0.52, hills: 24, water: true, exposure: 1.05, saturation: 1.05, contrast: 1.05, beach: '#a58a66',
+    grass: '#a8842f', moss: '#8a7a38', stone: '#8c8480', bark: '#533a2b', leaves: ['#d2542a', '#e8a530', '#b2332c', '#efc044', '#8f2f3a'],
+    trees: [{ kind: 'maple', n: 190, s: 1, colors: ['#c9472a', '#e0702c'] },
+            { kind: 'maple', n: 170, s: 0.92, colors: ['#e09a2a', '#f0bd3e'] },
+            { kind: 'maple', n: 100, s: 0.88, colors: ['#8a2a3e', '#a83c46'] },
+            { kind: 'birch', n: 90, s: 1, colors: ['#ecebe6', '#edbf3e'] },
+            { kind: 'pine', n: 130, s: 0.95, colors: ['#24483a', '#2f5a44'] },
+            { kind: 'bush', n: 170, s: 1, colors: ['#a8462c', '#c96c30'] },
+            { kind: 'rock', n: 70, s: 1.1, colors: ['#8c8480'] },
+            { kind: 'log', n: 24, s: 1, colors: ['#533a2b'] }]
   },
   winter: {
-    ground: '#aab5c2', specks: ['#b6c0cc', '#9ba7b5', '#a3aebb', '#c0c9d4'], patches: ['rgba(200,210,224,0.35)', 'rgba(120,134,152,0.3)'],
-    path: '#8794a5', pathEdge: '#6b7889', pathGrain: 'rgba(220,228,238,0.3)', hole: '#232931', rim: 'rgba(230,236,245,0.45)',
-    sky: '#7f8fa3', fog: '#8695a8', hemiSky: '#c4d0de', hemiGround: '#55606e', sun: '#ffd9b8', sunI: 0.9, hemiI: 0.5, hills: 30, snow: true, exposure: 0.82,
-    trees: [{ kind: 'pine', n: 420, s: 1, colors: ['#2b4a3c', '#335646', '#3e6452'] },
-            { kind: 'birch', n: 260, s: 1, colors: ['#ecebe6', null] },
-            { kind: 'rock', n: 50, s: 1, colors: ['#9aa2ac'] }]
+    ground: '#c2d0e2', strokes: ['#d9e4f0', '#b4c5da', '#e4edf6', '#c0cfe2'], patches: ['rgba(240,246,255,0.5)', 'rgba(104,136,184,0.5)'],
+    path: '#8f9db2', pathDark: '#6c7c95', pathLight: '#aebbcd', hole: '#141a24', holeWall: '#4c5a70', rim: '#dfe8f4', shade: 'rgba(52,78,122,0.3)',
+    sky: '#b7c8de', fog: '#a3b7d2', hemiSky: '#8fb4ea', sun: '#ffe4c8', sunI: 1.7, hemiI: 0.7, hills: 34, snow: true, exposure: 0.76, saturation: 1.14, contrast: 1.08,
+    grass: '#b39a68', moss: '#eef4fb', stone: '#7e8898', bark: '#4f4038',
+    trees: [{ kind: 'pine', n: 440, s: 1.08, colors: ['#1f4a40', '#2a5a4c'] },
+            { kind: 'birch', n: 150, s: 1, colors: ['#e6e8ea', null] },
+            { kind: 'pine', n: 170, s: 0.68, colors: ['#2a5648', '#356656'] },
+            { kind: 'bush', n: 110, s: 0.9, colors: ['#4a6a5c', '#5c7a68'] },
+            { kind: 'rock', n: 70, s: 1, colors: ['#7e8898'] },
+            { kind: 'log', n: 18, s: 1, colors: ['#4f4038'] }]
   }
 };
 
@@ -158,15 +178,23 @@ function buildDistGrid() {
   const pts = samples.filter(function (_, i) { return i % 3 === 0; });
   const px = new Float32Array(pts.length), py = new Float32Array(pts.length);
   for (let i = 0; i < pts.length; i++) { px[i] = pts[i][0]; py[i] = pts[i][1]; }
+  let step = 0, last = 0;
+  for (let i = 1; i < px.length; i++) step = Math.max(step, Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]));
+  step *= 1.001;
   for (let j = 0; j < GH; j++) {
     for (let i = 0; i < GW; i++) {
       const x = i * CELL, y = j * CELL;
-      let best = 1e9;
-      for (let k = 0; k < px.length; k++) {
-        const dx = px[k] - x, dy = py[k] - y, d = dx * dx + dy * dy;
+      // No further than from the next square along, and the step between.
+      let best = i ? last + CELL + 0.001 : 1e9;
+      for (let k = 0; k < px.length;) {
+        const dx = px[k] - x, dy = py[k] - y, d = Math.sqrt(dx * dx + dy * dy);
         if (d < best) best = d;
+        // From a point this far off, the trail needs so many points to come
+        // any closer than the best: they can be passed over.
+        const skip = (d - best) / step;
+        k += skip > 1 ? skip | 0 : 1;
       }
-      distGrid[j * GW + i] = Math.sqrt(best);
+      distGrid[j * GW + i] = last = best;
     }
   }
 }
@@ -213,12 +241,28 @@ export function signs() {
   const out = [];
   const post = function (k, text, sub) {
     const p = k === 0 ? along(sAt(0) - 70) : along(sub ? skunkS(k) : sAt(k));
-    const side = k === 0 ? 0 : sub ? -66 : 60;
+    const side = k === 0 ? -58 : sub ? -66 : 60;
     out.push({ x: p.x + p.nx * side, y: p.y + p.ny * side, text: text, sub: sub || '' });
   };
   post(0, 'Start'); post(30, '30'); post(60, '60'); post(90, '90');
   post(90, 'Skunk', 'under 91'); post(60, 'Double', 'under 61');
   return out;
+}
+
+// How tall each kind stands, and how wide, before its own scale.
+const SIZES = { pine: [112, 32], maple: [92, 34], birch: [118, 26], bush: [20, 18], rock: [20, 20], log: [16, 30] };
+
+// True when a thing standing at (x, y) would hide the trail from the camera,
+// which looks north and down: its top is drawn over the ground behind it.
+export function hidesTrail(x, y, kind, scale) {
+  const tall = SIZES[kind][0] * scale * 0.84, wide = SIZES[kind][1] * scale;
+  for (let t = 0; t <= 1; t += 0.25) if (nearPath(x, y - tall * t, 34 + wide * (1 - t * 0.75))) return true;
+  return false;
+}
+// Woods gather in groves and open into glades. 0 is open ground, 1 a thicket.
+export function grove(x, y) {
+  const n = Math.sin(x / 210 + 1.3) * Math.cos(y / 170 - 0.4) + 0.6 * Math.sin((x - 1.6 * y) / 260) + 0.35 * Math.cos((x + y) / 90);
+  return smooth(-0.9, 1.1, n);
 }
 
 // Where the trees, bushes and rocks of one place stand: per kind, a list of
@@ -228,24 +272,75 @@ export function plantings(placeName) {
   const r = rng(placeName.length * 131 + 7);
   const clear = ambientSpots().slice(0, 2);
   return P.trees.map(function (it) {
-    const spots = [];
+    const placed = [], low = it.kind === 'bush' || it.kind === 'rock' || it.kind === 'log';
     let tries = 0;
-    while (spots.length < it.n && tries++ < it.n * 30) {
+    while (placed.length < it.n && tries++ < it.n * 40) {
       const x = -300 + r() * (WORLD.w + 600), y = -300 + r() * (WORLD.h + 600);
-      if (P.water && inWater(x - 20, y)) continue;
-      if (nearPath(x, y, it.kind === 'bush' ? 50 : it.kind === 'rock' ? 52 : 66)) continue;
-      const room = it.kind === 'bush' ? 50 : 75;
-      if (clear.some(function (c) { return Math.hypot(c.x - x, c.y - y) < room; })) continue;
-      if (it.kind === 'bush' && !nearPath(x, y, 140)) continue;
-      spots.push([x, y]);
+      const sc = it.s * (0.72 + r() * 0.6), pick = r();
+      if (P.water && inWater(x + 14, y)) continue;
+      if (hidesTrail(x, y, it.kind, sc)) continue;
+      if (!low && pick > 0.12 + grove(x, y)) continue;
+      if (it.kind === 'bush' && !nearPath(x, y, 190) && pick > 0.3) continue;
+      // The fire and the animal keep a clearing, and nothing hides them.
+      if (clear.some(function (c) { return Math.abs(c.x - x) < 70 && y > c.y - 70 && y < c.y + (low ? 60 : 130); })) continue;
+      // Signs keep one too.
+      if (signSpots().some(function (c) { return Math.abs(c.x - x) < 62 && y > c.y - 40 && y < c.y + (low ? 34 : 120); })) continue;
+      const tilt = it.kind === 'rock' ? r() * 0.4 : low ? 0 : (r() - 0.5) * 0.09;
+      placed.push([x, y, sc, sc * (it.kind === 'rock' ? 0.7 + r() * 0.6 : 0.9 + r() * 0.24), r() * Math.PI * 2, tilt]);
     }
-    const placed = spots.map(function (s) {
-      const sc = it.s * (0.75 + r() * 0.55);
-      const tilt = it.kind === 'rock' ? r() * 0.4 : 0;
-      const turn = r() * Math.PI * 2;
-      const sy = sc * (it.kind === 'rock' ? 0.6 + r() * 0.6 : 1);
-      return [s[0], s[1], sc, sy, turn, tilt];
-    });
-    return { kind: it.kind, colors: it.colors, spots: placed };
+    // Taken out afterwards, so the rest of the wood stands where it did.
+    const start = signs()[0];
+    return { kind: it.kind, colors: it.colors, spots: placed.filter(function (s) {
+      return !atFinish(s[0], s[1], false) && !(Math.abs(s[0] - start.x) < 50 && Math.abs(s[1] - start.y) < 34);
+    }) };
+  });
+}
+let signCache = null;
+function signSpots() {
+  if (!signCache) {
+    // The start sign once stood on the trail itself, and the woods were
+    // planted round it there.
+    const p = along(sAt(0) - 70);
+    signCache = [{ x: p.x, y: p.y }].concat(signs().slice(1));
+  }
+  return signCache;
+}
+
+// ---- Small growth: grass, flowers, ferns, leaves, pebbles. Thick beside the
+// trail, where the eye is, and thinner away from it. Each kind is a list of
+// [x, y, scale, turn, shade], shade from 0 to 1 to vary the colour.
+export const GROWTH = {
+  forest: [['grass', 5200], ['fern', 420], ['flower', 620], ['daisy', 420], ['mushroom', 110], ['pebble', 620]],
+  autumn: [['grass', 2100], ['leaf', 6800], ['mushroom', 130], ['pebble', 620], ['reed', 420]],
+  winter: [['grass', 900], ['pebble', 380], ['twig', 170]]
+};
+export function growth(placeName) {
+  const P = PLACES[placeName], r = rng(placeName.length * 577 + 29);
+  return GROWTH[placeName].map(function (it) {
+    const kind = it[0], spots = [];
+    let tries = 0;
+    while (spots.length < it[1] && tries++ < it[1] * 12) {
+      let x, y;
+      const edge = kind === 'pebble' || (kind === 'leaf' ? r() < 0.35 : r() < 0.62);
+      if (kind === 'reed') {
+        y = r() * WORLD.h;
+        x = shoreX(y) - 6 + r() * 26;
+        if (Math.sin(y / 61) + Math.sin(y / 23) < 0.5) continue;
+      } else if (edge) {
+        // Along the edge: thickest where the trail ends.
+        const p = along(r() * LENGTH), side = r() < 0.5 ? -1 : 1;
+        const o = kind === 'pebble' ? 33 + r() * 9 : kind === 'leaf' ? 20 + r() * 60 : 36 + Math.pow(r(), 1.6) * 120;
+        x = p.x + p.nx * o * side; y = p.y + p.ny * o * side;
+      } else {
+        x = r() * WORLD.w; y = r() * WORLD.h;
+      }
+      const d = distToTrail(x, y), room = kind === 'leaf' ? 0 : kind === 'pebble' ? 30 : 37;
+      if (d < room) continue;
+      if (P.water && kind !== 'reed' && inWater(x + 10, y)) continue;
+      if ((kind === 'flower' || kind === 'daisy' || kind === 'mushroom') && Math.sin(x / 47 + (kind === 'daisy' ? 2 : 0)) + Math.cos(y / 39 + x / 83) < 0.55) continue;   // in drifts
+      if (kind === 'fern' && grove(x, y) < 0.45) continue;
+      spots.push([x, y, 0.7 + r() * 0.7, r() * Math.PI * 2, r()]);
+    }
+    return { kind: kind, spots: spots.filter(function (s) { return kind === 'leaf' || !atFinish(s[0], s[1], true); }) };
   });
 }

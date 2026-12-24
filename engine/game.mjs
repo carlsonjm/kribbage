@@ -28,6 +28,8 @@ export function newGame({ seed = Date.now(), dealer = null, manualCut = false } 
     kept: [[], []],
     crib: [],
     discarded: [false, false],
+    thrown: [[], []],
+    goRoom: [0, 0],
     deck: [],
     starter: null,
     pile: [],
@@ -67,6 +69,10 @@ function deal(state) {
   state.kept = [[], []];
   state.crib = [];
   state.discarded = [false, false];
+  // What each player laid in the crib, which only they know, and the most
+  // room under 31 that each has said go to.
+  state.thrown = [[], []];
+  state.goRoom = [0, 0];
   state.starter = null;
   state.pile = [];
   state.pastPiles = [];
@@ -106,6 +112,7 @@ export function discard(state, player, cards) {
   if (sameCard(cards[0], cards[1])) fail('Two different cards');
   state.hands[player] = without(hand, cards);
   state.crib.push(...cards);
+  state.thrown[player] = cards.slice();
   state.discarded[player] = true;
   emit(state, { type: 'discard', player });
   if (state.discarded[0] && state.discarded[1]) cut(state);
@@ -216,6 +223,7 @@ export function play(state, player, c) {
 export function sayGo(state, player) {
   if (!mustSayGo(state, player)) fail('Go is only for when no card fits');
   state.goSaid[player] = true;
+  state.goRoom[player] = Math.max(state.goRoom[player], 31 - count(state));
   emit(state, { type: 'go', player });
   const other = 1 - player;
   if (state.hands[other].length && playable(state, other).length) {

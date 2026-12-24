@@ -13,6 +13,7 @@ Node {
     property string place: "forest"
     property real now: 0
     property bool still: false
+    property var seen: [true, true, true]      // the fire, the critter, the birds
     readonly property var spots: Trail.ambientSpots()
     readonly property var birdMesh: Scene.birdParts()
     readonly property real t: still ? 0 : now
@@ -20,6 +21,7 @@ Node {
     // ---- The campfire.
     Node {
         id: fire
+        visible: life.seen[0]
         readonly property var at: life.spots[0]
         position: Qt.vector3d(at.x, Trail.heightAt(life.place, at.x, at.y), at.y)
         scale: Qt.vector3d(1.5, 1.5, 1.5)
@@ -72,6 +74,7 @@ Node {
     // a hop and a look round.
     Node {
         id: critter
+        visible: life.seen[1]
         readonly property var at: life.spots[1]
         readonly property bool fox: life.place !== "winter"
         readonly property var parts: Scene.critterParts(fox, fox ? "#c0652b" : "#e4e7ec", fox ? "#f2e8dc" : "#f7f8fa")
@@ -101,6 +104,7 @@ Node {
     // ---- Birds, wheeling over the third spot.
     Node {
         id: flock
+        visible: life.seen[2]
         readonly property var at: life.spots[2]
         readonly property real ground: Trail.heightAt(life.place, at.x, at.y)
         Repeater3D {

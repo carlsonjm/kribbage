@@ -3,8 +3,12 @@ import "../engine/game.mjs" as Game
 import "../engine/ai.mjs" as Ai
 import "../engine/cards.mjs" as Cards
 import "../engine/score.mjs" as Score
+import "../engine/advice.mjs" as Advice
+import "../engine/pegging.mjs" as Pegging
 import "../engine/fate.mjs" as Fate
 import "../engine/match.mjs" as Match
+import "../engine/record.mjs" as Record
+import "../engine/save.mjs" as Save
 
 // Sits between the screens and the rules. The screens read `game` and
 // call the person's moves; the computer's moves come from a timer so each
@@ -34,6 +38,9 @@ QtObject {
     readonly property bool matchOver: revision >= 0 && match.winner !== null
     // True when the last starter was chosen by Fate, for the glow.
     property bool fatedStarter: false
+    // Where this game's points came from, and every game played so far.
+    property var tally: Record.newTally()
+    property var record: Record.newRecord()
     // Bumped after every change so bindings on `game` re-read it.
     property int revision: 0
 
@@ -74,11 +81,54 @@ QtObject {
         fateRandom = Cards.rng(s ^ 0x0fa7e);
         fate.level = 0;
         fatedStarter = false;
+        tally = Record.newTally();
         changed();
     }
 
+    // The table as one line of text, to pick up again later, and back. A
+    // text that no longer makes a sound game changes nothing and is false.
+    function save() {
+        return Save.write({ game: game, match: match, fate: fate, fateRandom: fateRandom,
+                            fatedStarter: fatedStarter, tally: tally, level: level });
+    }
+
+    function resume(text) {
+        const t = Save.read(text);
+        if (!t)
+            return false;
+        game = t.game;
+        match = t.match;
+        fate = t.fate;
+        fateRandom = t.fateRandom;
+        fatedStarter = t.fatedStarter;
+        tally = t.tally;
+        level = t.level;
+        revision++;
+        computerTimer.restart();
+        return true;
+    }
+
     function discard(cards) {
-        act(function () { Game.discard(game, you, cards); });
+        act(function () {
+            const six = game.hands[you];
+            Game.discard(game, you, cards);
+            Record.noteThrow(tally, Advice.judgeThrow(six, cards, game.dealer === you));
+        });
+    }
+
+    // The best two to lay in the crib, with what they and the rest are
+    // worth (advice.mjs). Null when it is not the time to choose.
+    function hint() {
+        if (!game || game.phase !== "discard" || game.discarded[you])
+            return null;
+        tally.hinted = true;
+        return Advice.rankThrows(game.hands[you], game.dealer === you)[0];
+    }
+
+    // The card Sharp would lay in your place, and why (pegging.mjs).
+    function suggest() {
+        const legal = yourTurn ? playable(you) : [];
+        return legal.length ? Pegging.suggestPlay(game, you, legal, Math.random) : null;
     }
 
     function play(card) {
@@ -145,8 +195,11 @@ QtObject {
             if (events[i].type === "deal")
                 fatedStarter = false;
             Fate.noteEvent(fate, events[i]);
-            if (events[i].type === "over")
+            Record.noteEvent(tally, events[i]);
+            if (events[i].type === "over") {
                 Match.recordGame(match, events[i].winner, events[i].skunk);
+                Record.recordGame(record, level, events[i].winner, events[i].skunk, tally);
+            }
             happened(events[i]);
         }
         revision++;

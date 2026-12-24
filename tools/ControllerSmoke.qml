@@ -9,6 +9,8 @@ QtObject {
     property int games: 0
     property int target: 20
     property int matches: 0
+    // Every other step, the table is saved and picked up again first.
+    property bool putDown: false
     property var tally: ({ score: 0, play: 0, go: 0, reset: 0, show: 0, over: 0, called: 0, fated: 0 })
 
     property GameController c: GameController {
@@ -26,6 +28,12 @@ QtObject {
         interval: 0
         onTriggered: {
             const g = root.c.game;
+            root.putDown = !root.putDown;
+            if (root.putDown && g.phase !== "over") {
+                const text = root.c.save();
+                if (!root.c.resume(text) || root.c.save() !== text) { console.log("the saved game came back different"); Qt.exit(1); }
+                return;
+            }
             if (g.phase === "over") {
                 root.games++;
                 if (root.games >= root.target) {

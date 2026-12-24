@@ -1,18 +1,15 @@
-// Paints the ground of a place onto a QML Canvas 2D context: the earth,
-// soft patches, specks of leaf or snow, a beach, the trail itself with its
-// grain, the skunk lines and every hole. The 3D scene lays this over the
-// rolling ground. Matches paintGround in design/trail-prototype.html.
+// Paints the ground of a place onto a QML Canvas 2D context: the earth and
+// its patches, short strokes of grass or snow, the shade under every tree, a
+// beach, and the trail, worn pale along the middle and ragged at the edges.
+// The 3D scene lays this over the rolling ground; the holes, stones and
+// growth that need a crisp edge are meshes (board/scene.mjs).
 //
-// QML's context differs from the browser's in one call: ellipse() takes a
-// bounding box (x, y, w, h), so specks are drawn through `oval` below.
+// Every mark is a stroke of its own: Qt takes many seconds over one path that
+// holds them all.
 
-import { WORLD, PLACES, LENGTH, samples, along, holeAt, skunkS, shoreX, SKUNK_LINES, rng } from './trail.mjs';
+import { WORLD, PLACES, LENGTH, samples, along, skunkS, shoreX, SKUNK_LINES, rng, plantings } from './trail.mjs';
 
-function oval(g, x, y, rx, ry) {
-  g.beginPath();
-  g.ellipse(x - rx, y - ry, rx * 2, ry * 2);
-  g.fill();
-}
+const SHADE = { pine: 34, maple: 34, birch: 18, bush: 18, rock: 22, log: 26 };
 
 // `scale` is canvas pixels per world unit.
 export function paint(g, placeName, scale) {
@@ -21,71 +18,110 @@ export function paint(g, placeName, scale) {
   g.scale(scale, scale);
   const r = rng(placeName.length * 977 + 13);
   g.globalAlpha = 1;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
   g.fillStyle = P.ground;
   g.fillRect(0, 0, WORLD.w, WORLD.h);
-  for (let i = 0; i < 130; i++) {
-    const x = r() * WORLD.w, y = r() * WORLD.h, rad = 60 + r() * 180;
+  const glow = function (x, y, rad, inner, outer) {
     const grd = g.createRadialGradient(x, y, 0, x, y, rad);
-    grd.addColorStop(0, P.patches[i % 2]);
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    grd.addColorStop(0, inner);
+    grd.addColorStop(1, outer || 'rgba(0,0,0,0)');
     g.fillStyle = grd;
     g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-  }
-  const specks = P.leaves ? 30000 : 16000;
-  for (let i = 0; i < specks; i++) {
-    g.fillStyle = P.specks[i % P.specks.length];
-    g.globalAlpha = 0.35 + r() * 0.5;
-    const x = r() * WORLD.w, y = r() * WORLD.h, rx = 1 + r() * 3, ry = 1 + r() * 2;
-    r();
-    oval(g, x, y, rx, ry);
-  }
-  g.globalAlpha = 1;
-  if (P.water) {
-    g.beginPath();
-    g.moveTo(WORLD.w, 0);
-    for (let y = 0; y <= WORLD.h; y += 10) g.lineTo(shoreX(y) + 30, y);
-    g.lineTo(WORLD.w, WORLD.h);
-    g.closePath();
-    g.fillStyle = P.beach || '#7d7a6c';
-    g.fill();
-  }
-  const line = function (w, color) {
-    g.beginPath();
-    for (let i = 0; i < samples.length; i++) {
-      if (i) g.lineTo(samples[i][0], samples[i][1]); else g.moveTo(samples[i][0], samples[i][1]);
-    }
-    g.lineWidth = w;
-    g.strokeStyle = color;
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-    g.stroke();
   };
-  line(80, P.pathEdge);
-  line(66, P.path);
-  if (P.leaves) {
-    // Fallen leaves drift onto the trail's edges.
-    for (let i = 0; i < 2600; i++) {
-      const p = along(r() * LENGTH), o = (r() < 0.5 ? -1 : 1) * (22 + r() * 18);
-      g.fillStyle = P.specks[i % P.specks.length];
-      g.globalAlpha = 0.55 + r() * 0.4;
-      const rx = 1.6 + r() * 2.2, ry = 1 + r() * 1.2;
-      r();
-      oval(g, p.x + p.nx * o, p.y + p.ny * o, rx, ry);
+  for (let i = 0; i < 150; i++) glow(r() * WORLD.w, r() * WORLD.h, 70 + r() * 210, P.patches[i % 2]);
+
+  // Strokes that lie with the slope of the land, so the ground has a grain.
+  const strokes = function (n, color, length, width, alpha, where) {
+    g.globalAlpha = alpha;
+    g.lineWidth = width;
+    g.strokeStyle = color;
+    for (let i = 0; i < n; i++) {
+      const at = where ? where() : [r() * WORLD.w, r() * WORLD.h];
+      const lean = Math.sin(at[0] / 173) * 0.8 + Math.cos(at[1] / 140) * 0.6 + (r() - 0.5) * 1.1, l = length * (0.5 + r());
+      g.beginPath();
+      g.moveTo(at[0], at[1]);
+      g.lineTo(at[0] + Math.sin(lean) * l, at[1] - Math.cos(lean) * l * 0.7);
+      g.stroke();
     }
     g.globalAlpha = 1;
-  }
-  g.fillStyle = P.pathGrain;
-  for (let i = 0; i < 3500; i++) {
-    const p = along(r() * LENGTH), o = (r() - 0.5) * 58;
-    const rad = 0.8 + r() * 1.6;
-    oval(g, p.x + p.nx * o, p.y + p.ny * o, rad, rad);
-  }
-  const hole = function (h, rad) {
-    g.fillStyle = P.rim;
-    oval(g, h.x, h.y + 1.2, rad + 1.2, rad + 1);
-    g.fillStyle = P.hole;
-    oval(g, h.x, h.y, rad, rad);
   };
+  P.strokes.forEach(function (color, i) { strokes(P.snow ? 900 : 9000, color, P.snow ? 26 : 5.5, P.snow ? 5 : 2.4, P.snow ? 0.22 : 0.42, null); });
+  if (P.leaves) P.leaves.forEach(function (color) { strokes(2600, color, 3.4, 3, 0.55, null); });
+
+  if (P.water) {
+    const shore = function (off) {
+      g.beginPath();
+      g.moveTo(WORLD.w, 0);
+      for (let y = 0; y <= WORLD.h; y += 10) g.lineTo(shoreX(y) + off, y);
+      g.lineTo(WORLD.w, WORLD.h);
+      g.closePath();
+      g.fill();
+    };
+    g.fillStyle = P.beach;
+    [[-34, 0.25], [-22, 0.45], [-10, 1]].forEach(function (s) { g.globalAlpha = s[1]; shore(s[0]); });
+    g.globalAlpha = 0.5;
+    g.fillStyle = '#5b4634';                    // wet sand
+    shore(14);
+    g.globalAlpha = 1;
+  }
+
+  // The shade each thing stands in, whichever way the sun lies.
+  plantings(placeName).forEach(function (stand) {
+    const wide = SHADE[stand.kind];
+    stand.spots.forEach(function (s) {
+      if (s[0] < 0 || s[1] < 0 || s[0] > WORLD.w || s[1] > WORLD.h) return;
+      glow(s[0], s[1], wide * s[2] * 1.25, P.shade);
+    });
+  });
+
+  // ---- The trail. Each pass wanders a little, so no edge is a ruled line.
+  const line = function (w, color, alpha, stray, seed, off) {
+    g.beginPath();
+    for (let i = 0; i < samples.length; i += 4) {
+      const p = samples[i], q = samples[Math.min(samples.length - 1, i + 4)], o = samples[Math.max(0, i - 4)];
+      const dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1;
+      const k = (off || 0) + stray * (Math.sin(i / 11 + seed) + 0.6 * Math.sin(i / 4.3 + seed * 2.1));
+      const x = p[0] - dy / l * k, y = p[1] + dx / l * k;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.globalAlpha = alpha;
+    g.lineWidth = w;
+    g.strokeStyle = color;
+    g.stroke();
+    g.globalAlpha = 1;
+  };
+  line(98, P.pathDark, 0.16, 2.5, 1);
+  line(88, P.pathDark, 0.3, 2.2, 2);
+  line(79, P.pathDark, 0.85, 1.6, 3);
+  line(70, P.path, 1, 1.3, 4);
+  line(58, P.path, 1, 1.5, 5);
+  line(20, P.pathLight, 0.16, 1.2, 6);
+  line(12, P.pathLight, 0.16, 1.6, 7);
+  line(11, P.pathLight, 0.12, 1.2, 8, 25);
+  line(11, P.pathLight, 0.12, 1.2, 9, -25);
+  const onTrail = function (reach) {
+    return function () {
+      const p = along(r() * LENGTH), o = (r() - 0.5) * 2 * reach;
+      return [p.x + p.nx * o, p.y + p.ny * o];
+    };
+  };
+  // Tufts creep in over the edges.
+  const verge = function () {
+    const p = along(r() * LENGTH), o = (r() < 0.5 ? -1 : 1) * (35 + r() * 9);
+    return [p.x + p.nx * o, p.y + p.ny * o];
+  };
+  P.strokes.slice(0, 3).forEach(function (color) { strokes(2600, color, 7, 2.6, 0.75, verge); });
+  // Grit: a dark speck and a pale one, scattered.
+  strokes(4200, P.pathDark, 1.4, 1.7, 0.35, onTrail(33));
+  strokes(4200, P.pathLight, 1.6, 1.9, 0.6, onTrail(31));
+  if (P.leaves) P.leaves.forEach(function (color) {
+    strokes(420, color, 2.6, 2.8, 0.85, function () {
+      const p = along(r() * LENGTH), o = (r() < 0.5 ? -1 : 1) * (22 + r() * 18);
+      return [p.x + p.nx * o, p.y + p.ny * o];
+    });
+  });
+
   // Skunk lines: a black band with a white stripe across the trail, just
   // past hole 90 (skunk) and hole 60 (double skunk, two stripes).
   for (let s = 0; s < SKUNK_LINES.length; s++) {
@@ -93,8 +129,8 @@ export function paint(g, placeName, scale) {
     const p = along(skunkS(k));
     const across = function (w, color, off) {
       g.beginPath();
-      g.moveTo(p.x - p.nx * 40 - p.ny * off, p.y - p.ny * 40 + p.nx * off);
-      g.lineTo(p.x + p.nx * 40 - p.ny * off, p.y + p.ny * 40 + p.nx * off);
+      g.moveTo(p.x - p.nx * 36 - p.ny * off, p.y - p.ny * 36 + p.nx * off);
+      g.lineTo(p.x + p.nx * 36 - p.ny * off, p.y + p.ny * 36 + p.nx * off);
       g.lineWidth = w;
       g.strokeStyle = color;
       g.lineCap = 'butt';
@@ -103,10 +139,5 @@ export function paint(g, placeName, scale) {
     across(stripes === 2 ? 14 : 10, '#141414', 0);
     if (stripes === 2) { across(2.4, '#F8F8FF', -3); across(2.4, '#F8F8FF', 3); } else across(3, '#F8F8FF', 0);
   }
-  for (let k = 0; k <= 120; k++) {
-    hole(holeAt(0, k), k === 0 ? 5.5 : 4.4);
-    hole(holeAt(1, k), k === 0 ? 5.5 : 4.4);
-  }
-  hole(holeAt(0, 121), 7);
   g.restore();
 }

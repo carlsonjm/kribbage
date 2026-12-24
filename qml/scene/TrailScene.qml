@@ -5,11 +5,11 @@ import co.goodinput.Kribbage.Mesh
 import "../../board/trail.mjs" as Trail
 import "../../board/scene.mjs" as Scene
 import "../../board/ground.mjs" as Ground
+import "../../board/camera.mjs" as Camera
 
 // The trail in 3D: rolling ground with the trail painted on it, trees,
 // signs, a little life, and the four pegs. The camera rests on a point of
 // the trail and, to reach one out of view, lifts, pans and settles.
-// Built to the approved prototype (design/trail-prototype.html).
 View3D {
     id: view
 
@@ -26,19 +26,55 @@ View3D {
     property real camY: 0
     property real lift: 0
     readonly property real ahead: 150
-    readonly property real pitch: 50
+    readonly property real pitch: Camera.PITCH
     readonly property real baseR: {
         const hfov = 2 * Math.atan(Math.tan(camera.fieldOfView * Math.PI / 360) * width / Math.max(1, height));
         return Math.max(700, Math.min(2000, 520 / Math.tan(hfov / 2)));
     }
     readonly property var look: Trail.PLACES[place]
 
-    // Milliseconds since the scene started, for everything that moves.
+    // Two clocks, in milliseconds, and neither runs without a reason: every
+    // tick redraws the whole trail, which costs battery.
+    //
+    // `now` times the game: pegs, flights, waits. It runs at the screen's own
+    // pace while something is under way (`busy`, or a flight or hop here).
     property real now: 0
+    property bool busy: false
+    property real hopsEnd: -1
+    readonly property bool ticking: busy || flight.running || now < hopsEnd
     FrameAnimation {
-        running: true
-        onTriggered: view.now += frameTime * 1000
+        running: view.ticking
+        onTriggered: {
+            view.now += frameTime * 1000;
+            if (view.alive) view.lifeTime += frameTime * 1000;
+        }
     }
+    // `lifeTime` is for the fire and the animals. With nothing
+    // else going on it ticks gently, only while one of them is in the
+    // picture and the window is the one in use.
+    property real lifeTime: 0
+    readonly property bool alive: !reducedMotion && visible && Window.active && Window.visibility !== Window.Minimized
+    property var lifeSeen: [true, true, true]
+    Timer {
+        interval: 33
+        repeat: true
+        running: view.alive && !view.ticking && view.lifeSeen.indexOf(true) >= 0
+        onTriggered: view.lifeTime += interval
+    }
+    // Which of the fire, the animal and the birds can be seen from here.
+    function survey() {
+        lifeSeen = Trail.ambientSpots().map(function (at, i) {
+            const reach = i === 2 ? 220 : 40, top = i === 2 ? 210 : 150;
+            const corners = [[-reach, 0], [reach, 0], [-reach, top], [reach, top]].map(function (c) { return project(at.x + c[0], at.y, c[1]); });
+            const xs = corners.map(function (p) { return p.x; }), ys = corners.map(function (p) { return p.y; });
+            return Math.max.apply(null, xs) > 0 && Math.min.apply(null, xs) < width
+                && Math.max.apply(null, ys) > 0 && Math.min.apply(null, ys) < height;
+        });
+    }
+    onCamXChanged: if (!flight.running) Qt.callLater(survey)
+    onCamYChanged: if (!flight.running) Qt.callLater(survey)
+    onWidthChanged: Qt.callLater(survey)
+    onHeightChanged: Qt.callLater(survey)
 
     camera: camera
     environment: ExtendedSceneEnvironment {
@@ -47,8 +83,13 @@ View3D {
         antialiasingMode: SceneEnvironment.MSAA
         antialiasingQuality: SceneEnvironment.High
         tonemapMode: SceneEnvironment.TonemapModeFilmic
-        // Qt lights a little brighter than the prototype did; this brings it level.
         exposure: view.look.exposure * 0.8
+        colorAdjustmentsEnabled: true
+        adjustmentSaturation: view.look.saturation
+        adjustmentContrast: view.look.contrast
+        vignetteEnabled: true
+        vignetteStrength: 30
+        vignetteRadius: 0.12
         fog: Fog {
             enabled: true
             color: view.look.fog
@@ -63,7 +104,7 @@ View3D {
 
     PerspectiveCamera {
         id: camera
-        fieldOfView: 36
+        fieldOfView: Camera.FOV
         clipNear: 10
         clipFar: 9000
         readonly property real tz: view.camY + view.ahead
@@ -124,16 +165,23 @@ View3D {
     }
     Model {
         visible: !!view.look.water
-        source: "#Rectangle"
-        position: Qt.vector3d(Trail.shoreX(1400) + 3000 - 40, -14, Trail.WORLD.h / 2)
-        eulerRotation.x: -90
-        scale: Qt.vector3d(60, 90, 1)
         receivesShadows: true
-        materials: PrincipledMaterial {
-            // Paler than its own colour: the prototype's lake took the sky.
-            baseColor: "#6b97b2"; roughness: 0.3; metalness: 0
-            opacity: 0.94; alphaMode: PrincipledMaterial.Blend
-        }
+        y: -13
+        geometry: MeshGeometry { id: lakeMesh }
+        materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 0.28; specularAmount: 0.7 }
+    }
+    // Holes, and the grass, flowers, leaves and pebbles.
+    Model {
+        receivesShadows: true
+        castsShadows: false
+        geometry: MeshGeometry { id: holeMesh }
+        materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 1; specularAmount: 0 }
+    }
+    Model {
+        receivesShadows: true
+        castsShadows: false
+        geometry: MeshGeometry { id: growthMesh }
+        materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 1; specularAmount: 0.2 }
     }
 
     // ---- Trees, bushes and rocks: one mesh per kind.
@@ -150,7 +198,7 @@ View3D {
         }
     }
 
-    // ---- Trail markers at each quarter, the skunk boards, the finish flag.
+    // ---- Trail markers at each quarter, the skunk boards, and what waits at the finish.
     Repeater3D {
         model: Trail.signs()
         delegate: Node {
@@ -159,7 +207,7 @@ View3D {
             readonly property color board: modelData.sub ? "#1b1b1b" : view.place === "winter" ? "#7b6248" : "#7a5c3c"
             position: Qt.vector3d(modelData.x, Trail.heightAt(view.place, modelData.x, modelData.y), modelData.y)
             Model {
-                source: "#Cube"; y: 26; scale: Qt.vector3d(0.05, 0.52, 0.05); castsShadows: true
+                source: "#Cube"; y: 26; z: -1; scale: Qt.vector3d(0.05, 0.52, 0.05); castsShadows: true   // behind the words
                 materials: PrincipledMaterial { baseColor: sign.board; roughness: 0.9 }
             }
             Model {
@@ -207,27 +255,18 @@ View3D {
             }
         }
     }
-    Node {
-        id: flag
-        readonly property var at: Trail.holeAt(0, 121)
-        readonly property var parts: Scene.flagParts()
-        Model {
-            position: Qt.vector3d(flag.at.x - 14, 45, flag.at.y); castsShadows: true
-            geometry: MeshGeometry { vertices: flag.parts.pole.vertices.buffer }
-            materials: PrincipledMaterial { vertexColorsEnabled: true; metalness: 0.4; roughness: 0.4 }
-        }
-        Model {
-            position: Qt.vector3d(flag.at.x + 3, 79, flag.at.y); castsShadows: true
-            geometry: MeshGeometry { vertices: flag.parts.cloth.vertices.buffer }
-            materials: PrincipledMaterial { vertexColorsEnabled: true; roughness: 0.8; cullMode: Material.NoCulling }
-        }
+    Finish {
+        readonly property var at: Trail.finishSpot()
+        style: view.pegStyle
+        position: Qt.vector3d(at.x, Trail.heightAt(view.place, at.x, at.y) - 1, at.y)
     }
 
     // ---- Life along the trail.
     Ambient {
         place: view.place
-        now: view.now
+        now: view.lifeTime
         still: view.reducedMotion
+        seen: view.lifeSeen
     }
 
     // ---- Pegs: a front and a back peg for each player.
@@ -235,23 +274,46 @@ View3D {
     component Peg: PegUnit {
         property int hole: 0
         property real nudge: 0
+        // A hop in progress: from which hole, since when, for how long, how high.
+        property int from: 0
         property real hopAt: -1e9
-        readonly property var at: Trail.holeAt(player, hole)
-        readonly property real hop: {
-            const t = (view.now - hopAt) / 110;
-            return t >= 0 && t < 1 ? Math.sin(Math.PI * t) * 14 : 0;
+        property real hopFor: 1
+        property real high: 20
+        air: { const t = (view.now - hopAt) / hopFor; return t >= 0 && t < 1 ? t : 0; }
+        readonly property bool aloft: air > 0 || view.now === hopAt
+        readonly property var here: spot(hole)
+        readonly property var there: spot(from)
+        readonly property real along: aloft ? air : 1
+        readonly property real px: there.x + (here.x - there.x) * along + nudge
+        readonly property real pz: there.y + (here.y - there.y) * along
+        function spot(k) {
+            const h = Trail.holeAt(player, k), n = Trail.holeAt(player, k < 121 ? k + 1 : 120), way = k < 121 ? 1 : -1;
+            // Turned the way the trail runs, but never so far that its face is lost.
+            return { x: h.x, y: h.y, turn: (n.x - h.x) * way / (Math.hypot(n.x - h.x, n.y - h.y) || 1) * 38 };
         }
         style: view.pegStyle
-        now: view.now
-        still: view.reducedMotion
-        position: Qt.vector3d(at.x + nudge, Trail.heightAt(view.place, at.x + nudge, at.y) - 2 + hop, at.y)
+        blinking: front && view.blink === player + 1
+        eulerRotation.y: there.turn + (here.turn - there.turn) * along
+        position: Qt.vector3d(px, Trail.heightAt(view.place, px, pz) - 1 + arc * high, pz)
     }
-    // While a player pegs, their back peg is lit and climbs past the front.
+    // While a player pegs, their back peg wakes and climbs past the front.
     property var moving: [false, false]
-    Peg { id: frontYou; player: 0; lit: true; hole: view.fronts[0] }
-    Peg { id: backYou; player: 0; lit: view.moving[0]; hole: view.backs[0]; nudge: view.backs[0] === view.fronts[0] && !view.moving[0] ? -18 : 0 }
-    Peg { id: frontThem; player: 1; lit: true; hole: view.fronts[1] }
-    Peg { id: backThem; player: 1; lit: view.moving[1]; hole: view.backs[1]; nudge: view.backs[1] === view.fronts[1] && !view.moving[1] ? -18 : 0 }
+    Peg { id: frontYou; player: 0; front: true; hole: view.fronts[0] }
+    Peg { id: backYou; player: 0; front: view.moving[0]; hole: view.backs[0]; nudge: view.backs[0] === view.fronts[0] && !view.moving[0] ? -46 : 0 }
+    Peg { id: frontThem; player: 1; front: true; hole: view.fronts[1]; nudge: view.fronts[1] ? 0 : 22 }
+    Peg { id: backThem; player: 1; front: view.moving[1]; hole: view.backs[1]; nudge: view.backs[1] === view.fronts[1] && !view.moving[1] ? -24 : 0 }
+
+    // A blink now and then from a front peg that has eyes: two frames drawn
+    // every few seconds, and none while the window is out of use.
+    property int blink: 0              // 1 for you, 2 for the computer
+    Timer {
+        interval: view.blink ? 130 : 3800
+        repeat: true
+        running: view.alive && ["frogs", "birds", "toadstools"].indexOf(view.pegStyle) >= 0
+        onRunningChanged: view.blink = 0
+        onTriggered: { view.blink = view.blink ? 0 : last; if (!view.blink) last = 3 - last; }
+        property int last: 1
+    }
 
     // ---- Building a place.
     function build() {
@@ -259,7 +321,11 @@ View3D {
         groundMesh.indices = g.indices.buffer;
         groundMesh.vertices = g.vertices.buffer;
         stands = Scene.forest(place);
+        holeMesh.vertices = Scene.holes(place).vertices.buffer;
+        growthMesh.vertices = Scene.undergrowth(place).vertices.buffer;
+        if (look.water && !lakeMesh.vertices.byteLength) lakeMesh.vertices = Scene.lake().vertices.buffer;
         groundCanvas.requestPaint();
+        Qt.callLater(survey);
     }
     onPlaceChanged: build()
     Component.onCompleted: build()
@@ -269,20 +335,22 @@ View3D {
     function project(x, y, up) {
         return mapFrom3DScene(Qt.vector3d(x, Trail.heightAt(place, x, y) + (up || 0), y));
     }
-    function inView(pt) {
-        const p = project(pt.x, pt.y, 30);
-        const nx = p.x / width * 2 - 1, ny = 1 - p.y / height * 2;
-        return Math.abs(nx) < 0.8 && ny > -0.1 && ny < 0.85;
+    // Where to look for a peg to go along a path of points (board/camera.mjs).
+    // `covers` lists the panels over the trail, in this item's own points.
+    function framesFor(path, back, rival, covers) {
+        return Camera.frames(path, back, rival, function (at, pt) {
+            return Camera.clear({ x: at ? at.x : camX, z: (at ? at.y : camY) + ahead, r: baseR, width: width, height: height },
+                                pt, Trail.heightAt(place, pt.x, pt.y), covers);
+        });
     }
     function rest(pt) {
         flight.stop();
         camX = pt.x; camY = pt.y; lift = 0;
     }
-    // Flies to a point of the board unless it is already in view (or
-    // `force`). Calls `done(moved)` when it settles.
-    function lookAt(pt, force, done) {
-        if (!force && inView(pt)) { if (done) done(false); return; }
+    // Flies to a point of the board. Calls `done(moved)` when it settles.
+    function lookAt(pt, done) {
         const dist = Math.hypot(pt.x - camX, pt.y - camY);
+        if (!flight.running && dist < 4) { if (done) done(false); return; }
         if (reducedMotion) { rest(pt); if (done) done(true); return; }
         flight.finish(false);
         flight.fromX = camX; flight.fromY = camY; flight.toX = pt.x; flight.toY = pt.y;
@@ -290,6 +358,7 @@ View3D {
         flight.duration = Math.max(800, Math.min(1900, 600 + dist * 0.9));
         flight.done = done || null;
         flight.t0 = now;
+        lifeSeen = [true, true, true];      // until it lands and looks round
         flight.running = true;
     }
     FrameAnimation {
@@ -299,6 +368,7 @@ View3D {
         property var done: null
         function finish(moved) {
             running = false;
+            view.survey();
             const d = done; done = null;
             if (d) d(moved);
         }
@@ -318,11 +388,18 @@ View3D {
         f[player] = front; b[player] = back; m[player] = false;
         fronts = f; backs = b; moving = m;
     }
-    // One hole forward for the climbing peg, with a little hop.
-    function stepBack(player, hole) {
+    // One hop forward for the climbing peg, to `hole`, taking `ms`. It clears
+    // its partner with the highest hop of all.
+    function stepBack(player, hole, ms) {
+        const unit = units[player][1], before = backs[player];
         const b = backs.slice(), m = moving.slice();
         b[player] = hole; m[player] = true;
+        unit.from = before;
+        unit.step = !unit.step;
+        unit.high = before < fronts[player] && hole > fronts[player] ? 58 : pegStyle === "frogs" || pegStyle === "birds" ? 26 : 13;
+        unit.hopFor = Math.max(1, ms);
+        unit.hopAt = now;
         backs = b; moving = m;
-        units[player][1].hopAt = now;
+        hopsEnd = now + ms;
     }
 }

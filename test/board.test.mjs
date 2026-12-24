@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import * as T from '../board/trail.mjs';
 import * as M from '../board/meshes.mjs';
 import * as S from '../board/scene.mjs';
+import * as P from '../board/pegs.mjs';
+import * as F from '../board/finish.mjs';
+import * as C from '../board/camera.mjs';
 import * as G from '../board/ground.mjs';
 
 test('holes run forward along the trail, the two lanes apart', () => {
@@ -39,8 +42,9 @@ test('trees keep off the trail and out of the lake', () => {
     for (const stand of T.plantings(place)) {
       assert.ok(stand.spots.length > 0, place + ' grows ' + stand.kind);
       for (const s of stand.spots) {
-        assert.ok(T.distToTrail(s[0], s[1]) >= 49, place + ' ' + stand.kind + ' off the trail');
-        if (T.PLACES[place].water) assert.ok(!T.inWater(s[0] - 20, s[1]));
+        assert.ok(T.distToTrail(s[0], s[1]) >= 40, place + ' ' + stand.kind + ' off the trail');
+        assert.ok(!T.hidesTrail(s[0], s[1], stand.kind, s[2]), place + ' ' + stand.kind + ' hides no holes');
+        if (T.PLACES[place].water) assert.ok(!T.inWater(s[0], s[1]));
       }
     }
   }
@@ -63,7 +67,7 @@ test('the polyhedra are made of hull faces', () => {
 });
 
 test('every triangle faces outward', () => {
-  const shapes = [M.cylinder(3, 4, 10, 7), M.cone(3, 6, 5), M.sphere(5, 12, 8), M.icosahedron(4), M.dodecahedron(4), M.box(2, 3, 4)];
+  const shapes = [M.lump(5, 1, 0.3, 2), M.lump(5, 0, 0.3, 3), M.cylinder(3, 4, 10, 7), M.cone(3, 6, 5), M.sphere(5, 12, 8), M.icosahedron(4), M.dodecahedron(4), M.box(2, 3, 4)];
   for (const tris of shapes) {
     for (const t of tris) {
       const [a, b, c] = t.p;
@@ -80,18 +84,62 @@ test('the scene builds for every place and peg', () => {
     const g = S.ground(place);
     assert.equal(g.vertices.length, g.count * M.STRIDE);
     assert.ok(g.indices.every((i) => i < g.count));
-    for (const stand of S.forest(place)) {
-      assert.equal(stand.vertices.length, stand.count * M.STRIDE);
-      assert.ok(stand.vertices.every(Number.isFinite), place + ' ' + stand.kind + ' has no holes in it');
+    for (const mesh of S.forest(place).concat(S.undergrowth(place), S.holes(place), S.lake())) {
+      assert.ok(mesh.count > 0 && mesh.vertices.length === mesh.count * M.STRIDE && mesh.vertices.every(Number.isFinite), place);
     }
   }
-  for (const style of S.PEG_STYLES) {
+  for (const style of P.PEG_STYLES) {
+    for (const p of F.finishParts(style)) assert.ok(p.count > 0 && p.vertices.every(Number.isFinite), style);
     for (const lit of [true, false]) {
-      const parts = S.pegParts(style, lit);
+      const parts = P.pegParts(style, lit, 1);
       assert.ok(parts.length > 0);
       for (const p of parts) assert.ok(p.count > 0 && p.vertices.every(Number.isFinite), style);
     }
   }
+});
+
+test('nothing stands on the finish piece or in front of it', () => {
+  const f = T.finishSpot();
+  for (const place of T.PLACE_NAMES) {
+    assert.ok(!T.inWater(f.x + 60, f.y));
+    for (const stand of T.plantings(place)) for (const s of stand.spots) {
+      assert.ok(Math.hypot(s[0] - f.x, s[1] - f.y) > 60, place + ' ' + stand.kind);
+    }
+  }
+});
+
+test('the camera finds every move a place in plain sight', () => {
+  // Pictures from a phone to a large screen, with panels about where they lie.
+  const pictures = [
+    { width: 1440, height: 820, r: 700, ahead: 150, covers: [[12, 72, 190, 112], [1108, 72, 320, 250], [505, 430, 430, 190]] },
+    { width: 1200, height: 508, r: 700, ahead: 150, covers: [[12, 72, 180, 112], [868, 72, 320, 170], [12, 380, 400, 110]] },
+    { width: 844, height: 390, r: 740, ahead: 150, covers: [[12, 50, 150, 86], [542, 50, 290, 240], [12, 280, 340, 100]] },
+    { width: 390, height: 844, r: 1350, ahead: 285, covers: [[8, 56, 374, 42], [262, 108, 116, 38], [8, 470, 374, 370]] }
+  ];
+  for (const p of pictures) for (const place of T.PLACE_NAMES) for (const player of [0, 1]) {
+    const covers = p.covers.map((c) => ({ x: c[0], y: c[1], width: c[2], height: c[3] }));
+    const z = (y) => p.height > p.width ? Math.min(y + p.ahead, T.WORLD.h - 270) : y + p.ahead;
+    const sees = (at, pt) => C.clear({ x: at.x, z: z(at.y), r: p.r, width: p.width, height: p.height }, pt, T.heightAt(place, pt.x, pt.y), covers);
+    let now = T.holeAt(0, 2);
+    for (let front = 0; front < 121; front++) for (const n of [1, 2, 5, 8, 14, 29]) {
+      const from = T.holeAt(player, front), to = T.holeAt(player, Math.min(121, front + n));
+      const rival = T.holeAt(1 - player, Math.max(0, Math.min(121, front + n - 9)));
+      const path = [];
+      for (let k = front; k <= Math.min(121, front + n); k++) path.push(T.holeAt(player, k));
+      const looks = C.frames(path, T.holeAt(player, Math.max(0, front - 6)), rival, (at, pt) => sees(at || now, pt));
+      const start = looks[0] || now, end = looks[looks.length - 1] || now;
+      const where = p.width + 'x' + p.height + ' ' + place + ' ' + front + '+' + n;
+      assert.ok(sees(start, from), 'sets off in sight, ' + where);
+      assert.ok(sees(end, to), 'lands in sight, ' + where);
+      if (looks.length < 2) assert.ok(path.every((pt) => sees(end, pt)), 'in sight all the way, ' + where);
+      now = end;
+    }
+  }
+});
+
+test('an unknown set of pegs falls back to the first', () => {
+  assert.equal(P.styleOf('crystal'), P.PEG_STYLES[0]);
+  assert.equal(P.styleOf('gnomes'), 'gnomes');
 });
 
 test('the ground paints with the calls QML offers', () => {
@@ -104,5 +152,15 @@ test('the ground paints with the calls QML offers', () => {
     set() { return true; }
   });
   for (const place of T.PLACE_NAMES) G.paint(ctx, place, 1);
-  assert.ok(calls.ellipse > 1000 && calls.stroke > 0);
+  assert.ok(calls.lineTo > 1000 && calls.stroke > 0);
+});
+
+test('the distance to the trail is the true one, shortcuts and all', () => {
+  const pts = T.samples.filter((_, i) => i % 3 === 0);
+  for (let x = 0; x <= T.WORLD.w; x += 260) {
+    for (let y = 0; y <= T.WORLD.h; y += 140) {
+      const far = Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y)));
+      assert.ok(Math.abs(T.distToTrail(x, y) - far) < 0.01, x + ', ' + y);
+    }
+  }
 });

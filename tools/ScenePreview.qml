@@ -3,7 +3,7 @@ import "../qml/scene"
 import "../board/trail.mjs" as Trail
 
 // The trail scene alone, for pictures (tools/scenerun.py). Options:
-// --place=forest|autumn|winter  --peg=brass|slim|firefly|toadstool|crystal
+// --place=forest|autumn|winter  --peg=boots|frogs|birds|gnomes|lanterns|toadstools|brass
 // --at=HOLE (where the camera rests)  --scores=YOU,COMPUTER
 Window {
     width: 1280
@@ -22,7 +22,7 @@ Window {
         id: scene
         anchors.fill: parent
         place: option("place", "forest")
-        pegStyle: option("peg", "brass")
+        pegStyle: option("peg", "boots")
         Component.onCompleted: {
             const s = option("scores", "14,9").split(",").map(Number);
             setPegs(0, s[0], Math.max(0, s[0] - 4));
