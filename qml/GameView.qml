@@ -553,8 +553,8 @@ Rectangle {
         parent: root.bar ?? root
         readonly property real grown: root.bar ? Math.min(root.zoom, 1.25) : 1
         readonly property real pill: root.bar ? Math.min(40, 32 * grown) : 40
-        x: root.bar ? 6 : 16
-        width: parent.width - (root.bar ? 18 : 32)
+        x: root.bar ? 0 : 16
+        width: parent.width - (root.bar ? 12 : 32)
         height: root.bar ? 44 : 64
         Row {
             anchors.verticalCenter: parent.verticalCenter
