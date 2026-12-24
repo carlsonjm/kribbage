@@ -96,6 +96,9 @@ target_link_libraries(kribbage PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Quick3D Qt6::Svg
     kribbage_meshplugin
     KF6::I18n KF6::CoreAddons KF6::DBusAddons KF6::WindowSystem)
+# The window's own bar, the same folder in every Good Input app: topbar/README.md.
+include(topbar/topbar.cmake)
+goodinput_topbar(kribbage)
 target_compile_definitions(kribbage PRIVATE KRIBBAGE_VERSION="${PROJECT_VERSION}")
 
 install(TARGETS kribbage ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

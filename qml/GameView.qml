@@ -542,20 +542,28 @@ Rectangle {
         }
     }
 
-    // The header: the name, what kind of game this is, New game and Menu.
+    // The header: the name, what kind of game this is, New game and Menu. In
+    // the window it stands in the window's own bar, over the trail; `bar` is
+    // the room it has there. The bar isn't enlarged with the table, so there
+    // the header enlarges itself, as far as the bar is tall.
+    property Item bar: null
+    readonly property real barTall: bar ? 44 / zoom : 0
     Item {
         id: header
-        x: 16
-        width: parent.width - 32
-        height: 64
+        parent: root.bar ?? root
+        readonly property real grown: root.bar ? Math.min(root.zoom, 1.25) : 1
+        readonly property real pill: root.bar ? Math.min(40, 32 * grown) : 40
+        x: root.bar ? 6 : 16
+        width: parent.width - (root.bar ? 18 : 32)
+        height: root.bar ? 44 : 64
         Row {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
-            Text { text: "Kribbage"; color: theme.ghost; font.pixelSize: 16; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: "Kribbage"; color: theme.ghost; font.pixelSize: 16 * header.grown; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 color: theme.ghostSoft
-                font.pixelSize: 13
+                font.pixelSize: 13 * header.grown
                 visible: !root.welcoming
                 text: (controller.match.bestOf === 1 ? "Single game" : "Best of " + controller.match.bestOf)
                     + " against " + (controller.level === "easy" ? "an easy" : "a " + controller.level) + " opponent"
@@ -564,10 +572,12 @@ Rectangle {
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
-            PillButton { primary: true; text: "New game"; onClicked: root.menuOpen = true }
+            spacing: root.bar ? 8 : 12
+            PillButton { primary: true; text: "New game"; pillHeight: header.pill; fontSize: 14 * header.grown; onClicked: root.menuOpen = true }
             PillButton {
                 text: "☰  Menu"
+                pillHeight: header.pill
+                fontSize: 14 * header.grown
                 Accessible.name: "Menu"
                 onClicked: root.menuOpen = !root.menuOpen
             }
@@ -578,9 +588,9 @@ Rectangle {
     Item {
         id: stage
         x: 16
-        y: header.height
+        y: root.bar ? root.barTall + 8 : header.height
         width: parent.width - 32
-        height: parent.height - header.height - 16
+        height: parent.height - y - 16
         readonly property bool narrow: width < 760
         // No room for the button beside the hand: it goes above it instead.
         readonly property bool buttonAbove: width / 2 < 2.7 * cw + 380
