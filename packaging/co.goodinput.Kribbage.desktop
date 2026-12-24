@@ -4,6 +4,7 @@ Name=Kribbage
 GenericName=Cribbage
 Comment=Play Cribbage against the computer
 Exec=kribbage
+SingleMainWindow=true
 Icon=co.goodinput.Kribbage
 Categories=Game;CardGame;Qt;KDE;
 Keywords=cribbage;cards;crib;pegging;
