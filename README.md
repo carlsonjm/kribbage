@@ -173,6 +173,7 @@ same files run in the app and under node.
   `tools/PegPictures.qml` draws.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
+- `topbar/` – the window's own bar, the same folder in every Good Input app.
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.
 - `web/` – the browser version. `src/woods.mjs` draws `board/` with three.js,
   as `qml/scene/` does with Qt; `src/table.mjs` and `src/controller.mjs` run
