@@ -1,102 +1,165 @@
+<p align="center">
+  <img src="assets/readme/hand.jpg" alt="Your two red boots on the Autumn trail, with six cards along the bottom. The hint has lifted the 8 and the king, and says what the other four average" width="100%">
+</p>
+
 # Kribbage
 
-Two-handed Cribbage for KDE Plasma: you against the computer, first to 121,
-pegged along a trail through the woods.
+Cribbage for two: you against the computer. Your pegs race along a trail through
+the woods, and the first to 121 wins. Every hand is counted line by line, and if
+you've never played, Kribbage teaches you as you go.
 
-![Choosing for the crib on the Autumn trail: the hint lifts two of six cards and says what they average](assets/readme/hand.jpg)
+<p>
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-install-dark.png"><img src="assets/readme/pill-install-light.png" alt="Install" width="88"></picture></a>
+  <a href="#controls"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-controls-dark.png"><img src="assets/readme/pill-controls-light.png" alt="Controls" width="106"></picture></a>
+  <a href="docs/ARCHITECTURE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/pill-docs-dark.png"><img src="assets/readme/pill-docs-light.png" alt="Docs" width="80"></picture></a>
+</p>
 
-Standard Cribbage rules, played offline. Free and open source.
+For KDE Plasma, with Qt 6.6 or newer. Plays offline, with no account. Free and
+open source.
 
 ## What you get
 
-- **A full game of Cribbage.** The deal, the crib, the starter, the play to
-  31 with go and last card, the show, and skunks. Every hand's count is
-  shown line by line, so you can see where each point came from.
-- **A play you can follow.** Cards cross from hand to table, the ones that
-  score light up, and cards from before the count went back to zero stay in
-  view.
-- **A computer opponent at three strengths:** Easy, Steady and Sharp. Sharp
-  plays the hand out in its head before it lays a card. None of them ever
-  sees yours.
-- **Single games or matches,** best of 3, 5 or 7. A skunk counts two games,
-  a double skunk three.
-- **Help for a first game.** New to Cribbage? Kribbage asks once, then
-  explains each part of the game the first time it comes up. The rules are
-  also on one page, with a hand counted line by line.
-- **Advice, if you want it.** Ask for a hint while you choose for the crib or
-  lay a card, and after the count see how your two crib cards compared with
-  the best two. Switch it
-  off in the menu.
-- **Sounds of its own.** Cards, wooden pegs, a knock for go, and wind and
-  birdsong if you turn the woods on. Or none at all.
-- **Easier to read, or to hear.** Text, buttons and cards come in three
-  sizes, starting from your system's text size. With a screen reader the game
-  says each card laid, the count, your turn and every hand as it is counted.
-- **Your game waits for you.** Close the window mid-hand and Kribbage opens
-  on the same cards, pegs and count, at the size you left it.
-- **A record worth keeping.** Wins and losses against each opponent, your best
-  and average hand, and after every game where the points came from: the play,
-  your hands or your cribs.
-- **A trail instead of a board.** Your pegs walk a path through Forest,
-  Autumn or Winter.
-- **Pegs with a life of their own.** Walking boots, leapfrogs, songbirds,
-  gnomes, lanterns, toadstools or plain brass. The one in front looks the
-  part, the one behind naps until its turn to leap, and each set has its own
-  welcome waiting at the finish: a tent, a lily pond, a birdhouse and more.
-- **Cards of its own.** The Jacks are foxes, the Queens owls and the Kings
-  stags, and each trail has its own card back.
-- **The Fate meter, if you want it.** Bad luck fills it, and a full meter
-  can be called on at the cut to turn the best card for your hand. Switch it
-  off in the menu for plain Cribbage.
+<table>
+  <tr>
+    <td colspan="2" valign="top"><img src="assets/readme/count.jpg" alt="A hand of 14 counted line by line on the Forest trail: three fifteens, a pair and two runs" width="100%"><br><b>Every point explained</b><br>After each hand you see every fifteen, pair and run, and the cards that made it.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Learn as you play</b><br>New to Cribbage? Kribbage explains each part of the game the first time it comes up. The rules are on one page too, with a hand counted as an example.</td>
+    <td width="50%" valign="top"><b>Three opponents</b><br>Easy and Steady make mistakes, as people do. Sharp thinks ahead before it plays a card. None of them can see your cards.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>A hint when you want one</b><br>Ask which cards to put in the crib, or which card to play. After the count, see how your choice for the crib compared with the best one.</td>
+    <td width="50%" valign="top"><b>Pegs with character</b><br>Boots, leapfrogs, songbirds, gnomes, lanterns, toadstools or brass. Each set has something different waiting at the finish, such as a tent, a lily pond or a birdhouse.</td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top"><img src="assets/readme/game-over.jpg" alt="The end of a game on the Winter trail: won 121 to 71, a skunk, with where each side's points came from" width="100%"><br><b>A trail for a board</b><br>Your pegs walk through Forest, Autumn or Winter. At the end you see where the points came from: the play, your hands or your cribs.</td>
+  </tr>
+</table>
 
-![The end of a game on the Winter trail: won 121 to 71, a skunk, with where each side's points came from](assets/readme/game-over.jpg)
+There's also:
 
-![A hand of 14 counted line by line on the Forest trail: three fifteens, a pair and two runs](assets/readme/count.jpg)
+- **Matches:** play a single game, or best of 3, 5 or 7. In a match, a skunk
+  counts as two games and a double skunk as three.
+- **Cards drawn for the trail:** the Jacks are foxes, the Queens owls and the
+  Kings stags. Each trail has a different card back.
+- **Pick up where you left off:** close the window in the middle of a hand, and
+  you come back to the same cards and score.
+- **Your record:** wins and losses against each opponent, and your best and
+  average hand.
+- **Easier to read:** text, buttons and cards come in three sizes.
+- **Screen readers:** cards and buttons have names. With Qt 6.8 or newer, a
+  screen reader also says each card played, the count and your turn.
+- **Sounds** for cards and pegs, with wind and birdsong if you like. You can turn
+  them all off.
 
-## How to play
+### The Fate meter
 
-| To | Do |
-| --- | --- |
-| Pick a card | Tap or click it (or Tab to it, then Enter or Space) |
-| Start over, or change strength, match length, trail, pegs, sound or text size | Menu |
-| Look along the trail | Tap a spot on the small map in the corner |
-| Read the rules, or turn the guide on | Menu |
-| Close the menu | Esc |
+Kribbage follows the standard rules of Cribbage, with one extra that is **on until
+you turn it off**. It can change the starter, the card turned up at the cut, and
+always in your favor:
 
-From the keyboard:
+- Each new hand adds a little to the meter, and bad luck adds more.
+- When it's full, you can use it at the cut to turn up the best card for your
+  hand.
+- Before it's full, it can still act without being asked. The fuller it is, the
+  likelier the cut gives you one of your five best cards, up to about one cut in
+  four. That empties half the meter.
 
-| Key | Does |
-| --- | --- |
-| 1 to 6 | Picks a card, counting from the left of your hand |
-| Left, Right | Walks along your hand; Space picks the card |
-| Enter | Presses the button for what comes next |
-| H | Gives a hint |
-| M | Opens and closes the menu |
-| F1 | Opens How to play |
+For plain Cribbage, open **Menu** and turn off **Fate meter**.
 
-Each step says what to do next ("Lay two in the crib", "The play starts
-here"), and the count after every hand lists each fifteen, pair and run.
+## Controls
+
+New to Cribbage? Choose **Show me as I play** when Kribbage asks, or open
+**Menu** and then **How to play**.
+
+| Task | Touch or mouse | Keyboard |
+| --- | --- | --- |
+| Pick a card | Tap it | `1` to `6`, counting from the left. Or `Left` and `Right`, then `Space` |
+| Do the next step | Tap the large button at the lower right | `Enter` |
+| Get a hint | Tap **Hint** | `H` |
+| Look along the trail | Tap a spot on the small map | `Tab` to a peg on the map, then `Enter` |
+| Open or close the menu | Tap **Menu** | `M` |
+| Read the rules | Tap **Menu**, then **How to play** | `F1` |
+| Close the menu or the rules | | `Esc` |
+
+The map is hidden when the window is narrow. The menu is where you start a new
+game and choose the opponent, match length, trail, pegs, sound and text size.
+
+A few Cribbage words:
+
+- **Crib:** the extra hand, made from the cards you both put aside. The dealer
+  counts it.
+- **Starter:** the card turned up after the crib is laid. It counts with every
+  hand.
+- **Skunk:** a win before the other side reaches 91. Before 61, it's a double
+  skunk.
 
 ## Install
 
-Kribbage isn't in the app stores yet; it builds from source. On Arch Linux or
-CachyOS, in Konsole:
+**Quick start** for Arch Linux or CachyOS with KDE Plasma 6. You build Kribbage
+from the code on this page. Paste this into Konsole, Plasma's terminal:
 
 ```bash
-sudo pacman -S --needed base-devel git
+sudo pacman -Syu --needed base-devel git
 git clone https://github.com/carlsonjm/kribbage.git
 cd kribbage/packaging/arch
 makepkg -si
 ```
 
-That fetches what it needs, builds Kribbage and installs it as a package. It
-then appears in your app launcher under Games. To update, run `git pull` and
-`makepkg -si` again; to remove it, `sudo pacman -Rs kribbage-git`.
+It fetches everything else it needs, builds Kribbage and installs it as a
+package. It asks for your password, and for a `Y` before it installs. If the first
+line updated Plasma or the kernel, restart the computer. Then open **Kribbage**
+from **Games** in your application launcher.
 
-### In a browser
+<details>
+<summary>Update or remove it</summary>
 
-`web/` holds the same game for a web page: the same rules, trail, pegs, cards
-and sounds, on a computer, tablet or phone. It needs node:
+If you ran the quick start from your home folder, this gets a newer Kribbage:
+
+```bash
+cd ~/kribbage
+git pull
+cd packaging/arch
+makepkg -si
+```
+
+This removes it:
+
+```bash
+sudo pacman -Rs kribbage-git
+```
+
+</details>
+
+<details>
+<summary>Other Linux systems</summary>
+
+Install these first, with your system's package manager:
+
+- Git, CMake 3.22 or newer, a C++17 compiler and Extra CMake Modules
+- Qt 6.6 or newer, with Qt Quick 3D and Qt SVG. Add Qt Multimedia for sound.
+  Without it the game is silent
+- From KDE Frameworks 6: Kirigami, KI18n, KConfig, KCoreAddons, KDBusAddons,
+  KWindowSystem and qqc2-desktop-style
+
+On systems that split packages, you need the development packages too. Then:
+
+```bash
+git clone https://github.com/carlsonjm/kribbage.git
+cd kribbage
+cmake -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+sudo cmake --install build
+```
+
+</details>
+
+<details>
+<summary>In a browser</summary>
+
+The same game also runs as a web page, on a computer, tablet or phone. You run
+the page yourself, and you need [Node.js](https://nodejs.org) to build it. From
+the `kribbage` folder:
 
 ```bash
 cd web
@@ -104,108 +167,50 @@ npm install
 npm run serve
 ```
 
-Then open http://localhost:8173. `npm run build` leaves the finished page in
-`web/dist`, plain files that any web server can hand out from any folder. The
-game in progress and the record stay in the visitor's own browser.
+Then open http://localhost:8173.
 
-### On other systems
+To put it on a web server, run `npm run build` and copy the files in `web/dist` to
+any folder there. Each visitor's game and record stay in their own browser.
 
-Build it with CMake. It needs Qt 6.6 or later (with Qt Quick
-3D and Qt SVG, and Qt Multimedia for sound) and KDE Frameworks 6 (Kirigami, KI18n,
-KConfig, KCoreAddons, KDBusAddons, KWindowSystem and qqc2-desktop-style).
+It has no choice of text size, but you can drag the trail to look along it.
+
+</details>
 
 ## For developers
 
-The rules live in `engine/` as plain JavaScript with no dependencies, so the
-same files run in the app and under node.
+<details>
+<summary>Working in this repository</summary>
 
-### Layout
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the rules for changing the code,
+what each file does, and every check. To test the rules of the game:
 
-- `engine/` – the rules, as plain JavaScript modules with no dependencies.
-  The same files run in the Qt app and in node.
-  - `cards.mjs` – cards, deck, seeded shuffle
-  - `score.mjs` – counting a hand or crib (as readable lines) and the play
-  - `game.mjs` – one game start to finish: deal, crib, starter and his
-    heels, the play with go and last card, the show, skunks
-  - `ai.mjs` – the computer at three strengths: easy, steady, sharp
-  - `advice.mjs` – every way to throw two cards, weighed; behind the hint, the
-    look back after the count, and Sharp's own throws
-  - `pegging.mjs` – thinks ahead in the play: deals the other player many
-    hands they might hold and plays each out. Sharp's play and the hint use it
-  - `words.mjs` – cards, prompts and counts in words, for a screen reader.
-  - `guide.mjs` – the word about each moment of a first game, and the page of
-    rules, its worked hand scored by `score.mjs`
-  - `cribworth.mjs` – what each pair of cards brings a crib on average, made by
-    `tools/cribworth.mjs`
-  - `match.mjs` – best of 3, 5 or 7; skunks count two games, double skunks three
-  - `fate.mjs` – the Fate meter: bad luck fills it, and a full meter can be
-    called on at the cut to turn the best card for your hand. Kept beside
-    the game so the rules stay standard and Fate can be switched off.
-  - `record.mjs` – where a game's points came from, and wins, losses and best
-    hands against each opponent
-  - `save.mjs` – the whole table as one line of JSON after every move, and
-    back; a save that does not add up is dropped and a new game dealt
-- `board/` – the trail board as numbers and shapes, plain JavaScript like
-  `engine/`:
-  - `trail.mjs` – the path, every hole, skunk lines, the three places
-    (Forest, Autumn, Winter) and the lie of the ground in each
-  - `meshes.mjs` – shapes as flat vertex arrays (cylinders, cones, spheres…)
-  - `scene.mjs` – the ground, trees, undergrowth, holes, lake and
-    wildlife built from them
-  - `pegs.mjs` – the peg sets, front and back, for both players
-  - `finish.mjs` – what waits at the end of the trail for each set
-  - `camera.mjs` – where the camera stands, so every move is in plain sight
-  - `ground.mjs` – paints the ground and the trail
-- `qml/GameController.qml` – joins the screens to the rules and paces the
-  computer's moves. Draws nothing. Waits while the screen animates (`hold`).
-- `qml/GameView.qml` – the game screen: plays each event in turn with its
-  animation, and lays the panels over the trail.
-- `qml/Sounds.qml` – plays `sounds/`, which `tools/sounds.py` makes. Loaded
-  only while sound is on; without Qt Multimedia the game is simply silent.
-- `qml/scene/` – the 3D trail (`TrailScene`), pegs (`PegUnit`), the
-  finish (`Finish`), and the
-  campfire, critter and birds (`Ambient`).
-- `qml/table/` – cards, buttons, panels, the menu, How to play and the
-  corner map.
-- `cards/` – the pictures on the cards and their backs, which
-  `tools/cards.mjs` draws.
-- `pegs/` – the pictures of the pegs in the menu, which
-  `tools/PegPictures.qml` draws.
+```bash
+node --test test/*.test.mjs
+```
+
+The main parts:
+
+- `engine/` – the rules of the game, as plain JavaScript with no dependencies. The
+  same files run in the app, in the browser and in Node.js.
+- `board/` – the trail, also plain JavaScript.
+- `qml/` – the app's screens.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.
-- `web/` – the browser version. `src/woods.mjs` draws `board/` with three.js,
-  as `qml/scene/` does with Qt; `src/table.mjs` and `src/controller.mjs` run
-  the game, as `GameView.qml` and `GameController.qml` do; `src/main.jsx` is
-  the page. A change to how the game plays or looks belongs in both.
-- `packaging/` – desktop entry, AppStream metainfo, Flatpak manifest, and the
-  Arch package in `arch/`.
-- `design/` – where the look began: `trail-prototype.html`, a playable sketch
-  of the trail, and `peg-lineup.html`, the peg study (Brass, Classic,
-  Fireflies, Toadstools, Crystals). The app has since moved on from both.
-- `test/` – node tests. `tools/` – runs the engine, controller and screens
-  inside Qt with PySide6, using a Python copy of MeshGeometry
-  (`tools/meshgeometry.py`; keep it in step with `src/`).
+- `web/` – the browser version.
 
-### Checks
+</details>
 
-    node --test test/*.test.mjs
-    QT_QPA_PLATFORM=offscreen python3 tools/qmlrun.py tools/QmlSmoke.qml
-    QT_QPA_PLATFORM=offscreen python3 tools/qmlrun.py tools/ControllerSmoke.qml
-    # The screens (needs a display; xvfb-run works):
-    xvfb-run -a python3 tools/scenerun.py tools/ScenePreview.qml trail.png 8000 --place=autumn
-    xvfb-run -a python3 tools/scenerun.py tools/AppPreview.qml app.png 6000
-    xvfb-run -a python3 tools/scenerun.py tools/AppDrive.qml drive.png 0 --fast --length=3
-    # The browser version: a whole game played by tapping (needs Playwright):
-    cd web && npm run build && node check.mjs 390x844
+## Help and bugs
 
-Qt's JavaScript engine has no object spread (`{ ...x }`); use
-`Object.assign` in `engine/`.
+Report a bug in this repository's [Issues](../../issues). Say what you did, what
+happened, and which system you use.
 
-## Licence
+## License
 
-GPL-3.0-or-later; see [LICENSE](LICENSE). The game and its look are
-original: standard Cribbage rules, nothing taken from another Cribbage app.
+Kribbage is licensed under GPL-3.0-or-later. See [LICENSE](LICENSE). The game and
+its look are original: standard Cribbage rules, nothing taken from another
+Cribbage app.
 
-<p align="center"><i>Good software starts with good input.</i><br>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/good-input-white.png"><img src="assets/readme/good-input-ink.png" alt="Good Input" width="140"></picture><br><i>Good software starts with good input.</i><br>
 If Kribbage brightened a lunch break, a star helps other people find it.</p>
