@@ -90,6 +90,6 @@ export function rules() {
       points: [['Every set of cards that adds to fifteen', 2], ['Every pair', 2], ['Every run', '1 a card'], ['Four of a suit in the hand', 4], ['Five of a suit, with the starter', 5], ['The jack of the starter\'s suit', 1]] },
     { title: 'A hand of ' + counted.total, text: 'With the 9 turned up, this hand counts:', hand: EXAMPLE.hand, starter: EXAMPLE.starter, lines: counted.lines },
     { title: 'Winning', text: 'The game stops the moment someone pegs 121, even part way through the count. A loser short of 91 is skunked, and short of 61 double skunked. In a match those count as two games and three.' },
-    { title: 'Fate', text: 'Not part of ordinary Cribbage. Bad luck fills the meter, and when it is full you may call on it at the cut for the best card for your hand. You can switch it off in the menu.' }
+    { title: 'Fate', text: 'Not part of ordinary Cribbage. Bad luck fills the meter. The fuller it is, the likelier a cut leans your way, and when it is full you may call on it for the best card for your hand. You can switch it off in the menu.' }
   ];
 }
