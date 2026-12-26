@@ -17,6 +17,9 @@ you've never played, Kribbage teaches you as you go.
 For KDE Plasma, with Qt 6.6 or newer. Plays offline, with no account. Free and
 open source.
 
+**Kribbage is still being worked on.** You can play it today, but expect rough
+edges. See [Known problems](#known-problems).
+
 ## What you get
 
 <table>
@@ -200,6 +203,12 @@ The main parts:
 - `web/` – the browser version.
 
 </details>
+
+## Known problems
+
+- **Graphics trouble on an external monitor.** We've seen it while playing on a
+  monitor connected to a tablet. We don't know the cause yet.
+- **No page to play on.** The browser version works, but we don't host it anywhere.
 
 ## Help and bugs
 
