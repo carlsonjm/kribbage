@@ -164,3 +164,16 @@ test('the distance to the trail is the true one, shortcuts and all', () => {
     }
   }
 });
+
+test('the trail is drawn dot for dot up to a full tablet screen, and no further', () => {
+  assert.deepEqual(C.drawSize(1280, 800, 2), { width: 2560, height: 1600 });
+  assert.deepEqual(C.drawSize(1440, 863, 1.75), { width: 2520, height: 1510 });
+  // A monitor of 3840 by 2560 at 1.75, half of it, and one far larger.
+  for (const [w, h, density] of [[2194.3, 1462.9, 1.75], [1097, 1463, 3], [5120, 2880, 2]]) {
+    const d = C.drawSize(w, h, density), dots = d.width * d.height;
+    assert.ok(dots <= C.MOST_DOTS && dots > C.MOST_DOTS * 0.99, w + ' by ' + h + ' is drawn with ' + dots);
+    assert.ok(Math.abs(d.width / d.height - w / h) < 0.002, 'and keeps its shape');
+  }
+  // Before the window has a size.
+  assert.deepEqual(C.drawSize(0, 0, 2), { width: 1, height: 1 });
+});
