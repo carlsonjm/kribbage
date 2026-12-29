@@ -199,6 +199,7 @@ The main parts:
 - `qml/` – the app's screens.
 - `src/meshgeometry.*` – hands meshes from `board/` to Qt Quick 3D as raw
   bytes, in its own small QML module (`co.goodinput.Kribbage.Mesh`).
+- `topbar/` – the window's own bar, the same folder in every Good Input app.
 - `qml/Main.qml`, `src/main.cpp`, `CMakeLists.txt` – the Kirigami app.
 - `web/` – the browser version.
 
