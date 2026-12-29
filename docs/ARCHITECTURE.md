@@ -15,6 +15,11 @@ and the browser version in `web/`.
   and in `web/`.
 - **Keep the two copies of MeshGeometry the same.** When you change
   `src/meshgeometry.*`, change `tools/meshgeometry.py` too.
+- **The look can change.** That holds while the game is in development. Agree on how
+  the game behaves before you build it.
+- **Change only what was asked for.** Report anything else you find.
+- **Nothing merges on tests alone.** The product owner accepts it on their own PC
+  first. If it can't be seen there, say so, say how you tried it, and wait for a yes.
 - **Original design only.** Use the standard rules of Cribbage, and copy nothing
   from another Cribbage app.
 
