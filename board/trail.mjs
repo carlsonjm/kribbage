@@ -1,7 +1,7 @@
 // The trail board, as numbers: where the path runs, where every hole sits,
 // the skunk lines, the three places it can run through and the shape of the
 // ground in each. Plain JavaScript with no dependencies, shared by the 3D
-// scene (qml/TrailScene.qml), the corner map and the node tests.
+// scene (qml/scene/TrailScene.qml), the corner map and the node tests.
 //
 // World units began in design/trail-prototype.html:
 // x runs east, y runs south on the map; in the 3D scene y becomes z and the

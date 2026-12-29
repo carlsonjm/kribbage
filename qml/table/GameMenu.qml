@@ -291,7 +291,7 @@ Rectangle {
 
             Choice {
                 title: "Fate meter"
-                about: "Fills on bad luck. Call on it at the cut for the best card."
+                about: "Fills on bad luck, and the fuller it is, the kinder some cuts are. When it's full, call on it for the best card."
                 tint: "#C49BFF"
                 on: menu.fateOn
                 onToggled: menu.fateToggled(!menu.fateOn)

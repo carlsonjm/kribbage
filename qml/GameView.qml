@@ -1511,7 +1511,7 @@ Rectangle {
         event.accepted = true;
         if (event.key === Qt.Key_F1) { menuOpen = false; rulesOpen = true; }
         else if (event.key === Qt.Key_Escape) { if (welcoming && !menuOpen) welcome(false); menuOpen = false; }
-        else if (event.key === Qt.Key_M) menuOpen = !menuOpen;
+        else if (event.key === Qt.Key_M) { rulesOpen = false; menuOpen = !menuOpen; }
         else if (menuOpen || rulesOpen) event.accepted = false;
         else if (welcoming && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) welcome(true);
         else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {

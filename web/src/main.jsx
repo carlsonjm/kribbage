@@ -301,7 +301,7 @@ function Menu({ t }) {
       <h2>Sound</h2>
       <Options name="Sound" list={[['off', 'Off'], ['table', 'Cards and pegs'], ['woods', 'Cards, pegs and woods']]} value={s.sound} onPick={(sound) => t.choose({ sound })} />
       <hr />
-      <Switch fate title="Fate meter" about="Fills on bad luck. Call on it at the cut for the best card." on={t.controller.fate.on} onToggle={(on) => t.setFate(on)} />
+      <Switch fate title="Fate meter" about="Fills on bad luck, and the fuller it is, the kinder some cuts are. When it's full, call on it for the best card." on={t.controller.fate.on} onToggle={(on) => t.setFate(on)} />
       <Switch title="Advice" about="Hints when you ask, and after the count, how your crib cards compare." on={s.advice} onToggle={(advice) => t.choose({ advice })} />
       <Switch title="Guide" about="For a first game: explains each moment the first time it comes up." on={s.guide} onToggle={(on) => t.setGuide(on)} />
       <Pill onClick={() => t.set({ menuOpen: false, rulesOpen: true })}>How to play</Pill>
