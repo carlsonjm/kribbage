@@ -451,7 +451,7 @@ export class Woods {
     const box = this.canvas.parentElement;
     this.width = Math.max(1, box.clientWidth);
     this.height = Math.max(1, box.clientHeight);
-    this.renderer.setPixelRatio(this.sharpness);
+    this.renderer.setPixelRatio(Camera.drawSize(this.width, this.height, this.sharpness).width / this.width);
     this.renderer.setSize(this.width, this.height, false);
     const reach = Math.tan(FOV * RAD / 2) * this.width / this.height;       // half the width seen, at a distance of 1
     this.tall = this.width < this.height * 0.8;

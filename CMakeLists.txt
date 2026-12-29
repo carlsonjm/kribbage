@@ -14,7 +14,7 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 
-find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Quick3D Svg)
+find_package(Qt6 6.7 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Quick3D Svg)
 find_package(KF6 6.0 REQUIRED COMPONENTS Kirigami Config I18n CoreAddons DBusAddons WindowSystem)
 # Not linked, but the window will not open without it.
 find_package(KF6QQC2DesktopStyle 6.0 REQUIRED)

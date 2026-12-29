@@ -33,6 +33,28 @@ View3D {
     }
     readonly property var look: Trail.PLACES[place]
 
+    // How many dots the trail is drawn with (board/camera.mjs). A new size
+    // means new pictures for the graphics chip to draw into, hundreds of
+    // megabytes on a large screen. So while a window is being resized they
+    // are made at most ten times a second, and stretched in between.
+    readonly property real density: (Window.window ? Window.window.devicePixelRatio : 0) || Screen.devicePixelRatio
+    property size drawn: Qt.size(1, 1)
+    explicitTextureWidth: drawn.width
+    explicitTextureHeight: drawn.height
+    onDensityChanged: redraw()
+    function redraw() {
+        if (sized.running) return;
+        const d = Camera.drawSize(width, height, density);
+        if (d.width === drawn.width && d.height === drawn.height) return;
+        drawn = Qt.size(d.width, d.height);
+        Qt.callLater(sized.start);          // once width and height are both in
+    }
+    Timer {
+        id: sized
+        interval: 100
+        onTriggered: view.redraw()
+    }
+
     // Two clocks, in milliseconds, and neither runs without a reason: every
     // tick redraws the whole trail, which costs battery.
     //
@@ -73,8 +95,8 @@ View3D {
     }
     onCamXChanged: if (!flight.running) Qt.callLater(survey)
     onCamYChanged: if (!flight.running) Qt.callLater(survey)
-    onWidthChanged: Qt.callLater(survey)
-    onHeightChanged: Qt.callLater(survey)
+    onWidthChanged: { redraw(); Qt.callLater(survey); }
+    onHeightChanged: { redraw(); Qt.callLater(survey); }
 
     camera: camera
     environment: ExtendedSceneEnvironment {

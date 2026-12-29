@@ -7,6 +7,21 @@
 // over it, as { x, y, width, height } in the picture's own points.
 export const PITCH = 50, FOV = 36;     // degrees
 
+// The most dots the trail is drawn with: a tablet's full screen, 2560 by 1600.
+// Each dot costs the graphics chip the same work on any screen, and a monitor
+// has far more of them.
+export const MOST_DOTS = 2560 * 1600;
+
+// How many dots across and down to draw a picture of this size with, on a
+// screen with `density` dots to a point. A larger picture than MOST_DOTS allows
+// keeps its shape and is enlarged to fit. The cards and words over it are not
+// part of it, and stay as sharp as the screen.
+export function drawSize(width, height, density) {
+  const w = Math.max(1, width * density), h = Math.max(1, height * density);
+  const k = Math.min(1, Math.sqrt(MOST_DOTS / (w * h)));
+  return k < 1 ? { width: Math.floor(w * k), height: Math.floor(h * k) } : { width: Math.round(w), height: Math.round(h) };
+}
+
 const S = Math.sin(PITCH * Math.PI / 180), C = Math.cos(PITCH * Math.PI / 180), T = Math.tan(FOV * Math.PI / 360);
 const TALL = 78;                       // the head of the tallest peg
 
